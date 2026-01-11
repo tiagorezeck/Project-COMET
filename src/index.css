@@ -1,0 +1,415 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* COMET Design System - Project Management SaaS */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@layer base {
+  :root {
+    /* Core Background Colors */
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+
+    /* Card & Surface */
+    --card: 222 47% 9%;
+    --card-foreground: 210 40% 98%;
+    --card-elevated: 222 47% 12%;
+
+    /* Popover */
+    --popover: 222 47% 8%;
+    --popover-foreground: 210 40% 98%;
+
+    /* Primary - Cyan/Teal Accent */
+    --primary: 187 94% 43%;
+    --primary-foreground: 222 47% 6%;
+    --primary-glow: 187 94% 50%;
+
+    /* Secondary */
+    --secondary: 215 28% 17%;
+    --secondary-foreground: 210 40% 90%;
+
+    /* Muted */
+    --muted: 215 28% 14%;
+    --muted-foreground: 215 20% 55%;
+
+    /* Accent */
+    --accent: 187 94% 43%;
+    --accent-foreground: 222 47% 6%;
+
+    /* Status Colors */
+    --success: 142 76% 36%;
+    --success-foreground: 142 76% 95%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 38 92% 10%;
+    --danger: 0 84% 60%;
+    --danger-foreground: 0 0% 100%;
+    --info: 199 89% 48%;
+    --info-foreground: 199 89% 10%;
+
+    /* Criticality Colors */
+    --critical-urgent: 0 84% 60%;
+    --critical-high: 25 95% 53%;
+    --critical-normal: 187 94% 43%;
+    --critical-low: 215 28% 50%;
+
+    /* Status Task Colors */
+    --status-executing: 142 76% 36%;
+    --status-delayed: 38 92% 50%;
+    --status-completed: 199 89% 48%;
+    --status-cancelled: 0 84% 60%;
+    --status-standby: 215 20% 45%;
+    --status-pending: 280 85% 65%;
+
+    /* Destructive */
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    /* Border & Input */
+    --border: 215 28% 20%;
+    --input: 215 28% 17%;
+    --ring: 187 94% 43%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar */
+    --sidebar-background: 222 47% 7%;
+    --sidebar-foreground: 210 40% 90%;
+    --sidebar-primary: 187 94% 43%;
+    --sidebar-primary-foreground: 222 47% 6%;
+    --sidebar-accent: 215 28% 15%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 215 28% 18%;
+    --sidebar-ring: 187 94% 43%;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(187 94% 43%), hsl(199 89% 48%));
+    --gradient-card: linear-gradient(180deg, hsl(222 47% 11%), hsl(222 47% 8%));
+    --gradient-sidebar: linear-gradient(180deg, hsl(222 47% 8%), hsl(222 47% 5%));
+    --gradient-success: linear-gradient(135deg, hsl(142 76% 36%), hsl(160 84% 39%));
+    --gradient-warning: linear-gradient(135deg, hsl(38 92% 50%), hsl(25 95% 53%));
+    --gradient-danger: linear-gradient(135deg, hsl(0 84% 60%), hsl(350 80% 50%));
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 hsl(222 47% 3% / 0.5);
+    --shadow-md: 0 4px 6px -1px hsl(222 47% 3% / 0.5), 0 2px 4px -2px hsl(222 47% 3% / 0.5);
+    --shadow-lg: 0 10px 15px -3px hsl(222 47% 3% / 0.5), 0 4px 6px -4px hsl(222 47% 3% / 0.5);
+    --shadow-glow: 0 0 20px hsl(187 94% 43% / 0.3);
+
+    /* Chart Colors */
+    --chart-1: 187 94% 43%;
+    --chart-2: 142 76% 36%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 280 85% 65%;
+    --chart-5: 0 84% 60%;
+  }
+
+  .dark {
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+}
+
+@layer components {
+  /* Glass Card Effect */
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-xl border border-border/50 rounded-xl;
+    box-shadow: var(--shadow-md);
+  }
+
+  .glass-card-elevated {
+    @apply bg-card-elevated/90 backdrop-blur-xl border border-border/60 rounded-xl;
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* Gradient Text */
+  .gradient-text {
+    @apply bg-clip-text text-transparent;
+    background-image: var(--gradient-primary);
+  }
+
+  /* Glow Effects */
+  .glow-primary {
+    box-shadow: var(--shadow-glow);
+  }
+
+  .glow-success {
+    box-shadow: 0 0 20px hsl(var(--success) / 0.3);
+  }
+
+  .glow-warning {
+    box-shadow: 0 0 20px hsl(var(--warning) / 0.3);
+  }
+
+  .glow-danger {
+    box-shadow: 0 0 20px hsl(var(--danger) / 0.3);
+  }
+
+  /* Status Badges */
+  .status-executing {
+    background-color: hsl(var(--status-executing) / 0.2);
+    color: hsl(var(--status-executing));
+    border-color: hsl(var(--status-executing) / 0.3);
+  }
+
+  .status-delayed {
+    background-color: hsl(var(--status-delayed) / 0.2);
+    color: hsl(var(--status-delayed));
+    border-color: hsl(var(--status-delayed) / 0.3);
+  }
+
+  .status-completed {
+    background-color: hsl(var(--status-completed) / 0.2);
+    color: hsl(var(--status-completed));
+    border-color: hsl(var(--status-completed) / 0.3);
+  }
+
+  .status-cancelled {
+    background-color: hsl(var(--status-cancelled) / 0.2);
+    color: hsl(var(--status-cancelled));
+    border-color: hsl(var(--status-cancelled) / 0.3);
+  }
+
+  .status-standby {
+    background-color: hsl(var(--status-standby) / 0.2);
+    color: hsl(var(--status-standby));
+    border-color: hsl(var(--status-standby) / 0.3);
+  }
+
+  .status-pending {
+    background-color: hsl(var(--status-pending) / 0.2);
+    color: hsl(var(--status-pending));
+    border-color: hsl(var(--status-pending) / 0.3);
+  }
+
+  /* Criticality Badges */
+  .criticality-urgent {
+    background-color: hsl(var(--critical-urgent) / 0.2);
+    color: hsl(var(--critical-urgent));
+    border-color: hsl(var(--critical-urgent) / 0.4);
+  }
+
+  .criticality-high {
+    background-color: hsl(var(--critical-high) / 0.2);
+    color: hsl(var(--critical-high));
+    border-color: hsl(var(--critical-high) / 0.4);
+  }
+
+  .criticality-normal {
+    background-color: hsl(var(--critical-normal) / 0.2);
+    color: hsl(var(--critical-normal));
+    border-color: hsl(var(--critical-normal) / 0.4);
+  }
+
+  .criticality-low {
+    background-color: hsl(var(--critical-low) / 0.2);
+    color: hsl(var(--critical-low));
+    border-color: hsl(var(--critical-low) / 0.4);
+  }
+
+  /* Scrollbar Styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-muted/30 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full hover:bg-muted-foreground/50;
+  }
+
+  /* Animation Classes */
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.4s ease-out;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.3s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Kanban Column */
+  .kanban-column {
+    @apply bg-muted/30 rounded-xl border border-border/50 min-h-96;
+  }
+
+  /* Task Card */
+  .task-card {
+    @apply glass-card p-4 cursor-pointer transition-all duration-200 hover:border-primary/50 hover:shadow-lg;
+  }
+
+  .task-card:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Progress Bar */
+  .progress-bar {
+    @apply h-2 bg-muted rounded-full overflow-hidden;
+  }
+
+  .progress-bar-fill {
+    @apply h-full rounded-full transition-all duration-500;
+    background-image: var(--gradient-primary);
+  }
+
+  /* Gantt Bar */
+  .gantt-bar {
+    @apply h-8 rounded-md transition-all duration-200;
+  }
+
+  .gantt-bar-executing {
+    background-color: hsl(var(--status-executing));
+  }
+
+  .gantt-bar-delayed {
+    background-color: hsl(var(--status-delayed));
+  }
+
+  .gantt-bar-completed {
+    background-color: hsl(var(--status-completed));
+  }
+
+  .gantt-bar-cancelled {
+    background-color: hsl(var(--status-cancelled));
+  }
+
+  .gantt-bar-standby {
+    background-color: hsl(var(--status-standby));
+  }
+}
+
+@layer utilities {
+  .bg-status-executing {
+    background-color: hsl(var(--status-executing));
+  }
+  .bg-status-delayed {
+    background-color: hsl(var(--status-delayed));
+  }
+  .bg-status-completed {
+    background-color: hsl(var(--status-completed));
+  }
+  .bg-status-cancelled {
+    background-color: hsl(var(--status-cancelled));
+  }
+  .bg-status-standby {
+    background-color: hsl(var(--status-standby));
+  }
+  .bg-status-pending {
+    background-color: hsl(var(--status-pending));
+  }
+
+  .text-status-executing {
+    color: hsl(var(--status-executing));
+  }
+  .text-status-delayed {
+    color: hsl(var(--status-delayed));
+  }
+  .text-status-completed {
+    color: hsl(var(--status-completed));
+  }
+  .text-status-cancelled {
+    color: hsl(var(--status-cancelled));
+  }
+  .text-status-standby {
+    color: hsl(var(--status-standby));
+  }
+  .text-status-pending {
+    color: hsl(var(--status-pending));
+  }
+
+  .border-status-executing {
+    border-color: hsl(var(--status-executing) / 0.3);
+  }
+  .border-status-delayed {
+    border-color: hsl(var(--status-delayed) / 0.3);
+  }
+  .border-status-completed {
+    border-color: hsl(var(--status-completed) / 0.3);
+  }
+  .border-status-cancelled {
+    border-color: hsl(var(--status-cancelled) / 0.3);
+  }
+  .border-status-standby {
+    border-color: hsl(var(--status-standby) / 0.3);
+  }
+
+  .bg-critical-urgent {
+    background-color: hsl(var(--critical-urgent));
+  }
+  .bg-critical-high {
+    background-color: hsl(var(--critical-high));
+  }
+  .bg-critical-normal {
+    background-color: hsl(var(--critical-normal));
+  }
+  .bg-critical-low {
+    background-color: hsl(var(--critical-low));
+  }
+
+  .text-critical-urgent {
+    color: hsl(var(--critical-urgent));
+  }
+  .text-critical-high {
+    color: hsl(var(--critical-high));
+  }
+  .text-critical-normal {
+    color: hsl(var(--critical-normal));
+  }
+  .text-critical-low {
+    color: hsl(var(--critical-low));
+  }
+
+  .border-critical-urgent {
+    border-color: hsl(var(--critical-urgent) / 0.4);
+  }
+  .border-critical-high {
+    border-color: hsl(var(--critical-high) / 0.4);
+  }
+  .border-critical-normal {
+    border-color: hsl(var(--critical-normal) / 0.4);
+  }
+  .border-critical-low {
+    border-color: hsl(var(--critical-low) / 0.4);
+  }
+
+  .bg-card-elevated {
+    background-color: hsl(var(--card-elevated));
+  }
+}
