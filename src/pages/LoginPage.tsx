@@ -25,7 +25,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { signIn, signUp } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<AppRole>('consultant'); // Default to consultant
+  const [selectedRole, setSelectedRole] = useState<AppRole>('consultant');
   const [errors, setErrors] = useState<Record<string, string>>({});
   
   // Login form
@@ -38,26 +38,26 @@ export default function LoginPage() {
   const [signupPassword, setSignupPassword] = useState("");
 
   const roles = [
-    {
-      role: 'admin' as AppRole,
-      title: 'Administrador',
-      description: 'Visão completa e governança',
-      icon: Shield,
-      color: 'from-purple-500 to-pink-500',
+    { 
+      role: 'admin' as AppRole, 
+      title: 'Administrador', 
+      description: 'Visão completa e governança', 
+      icon: Shield, 
+      color: 'from-purple-500 to-pink-500' 
     },
-    {
-      role: 'consultant' as AppRole,
-      title: 'Consultor',
-      description: 'Acesse suas metas, funil e carteira',
-      icon: Briefcase,
-      color: 'from-primary to-info',
+    { 
+      role: 'consultant' as AppRole, 
+      title: 'Consultor', 
+      description: 'Acesse suas metas, funil e carteira', 
+      icon: Briefcase, 
+      color: 'from-primary to-info' 
     },
-    {
-      role: 'client' as AppRole,
-      title: 'Cliente',
-      description: 'Acompanhe o progresso do seu projeto',
-      icon: Users,
-      color: 'from-warning to-danger',
+    { 
+      role: 'client' as AppRole, 
+      title: 'Cliente', 
+      description: 'Acompanhe o progresso do seu projeto', 
+      icon: Users, 
+      color: 'from-warning to-danger' 
     },
   ];
 
@@ -65,7 +65,11 @@ export default function LoginPage() {
     e.preventDefault();
     setErrors({});
     
-    const validation = loginSchema.safeParse({ email: loginEmail, password: loginPassword });
+    const validation = loginSchema.safeParse({
+      email: loginEmail,
+      password: loginPassword,
+    });
+    
     if (!validation.success) {
       const fieldErrors: Record<string, string> = {};
       validation.error.errors.forEach(err => {
@@ -76,9 +80,7 @@ export default function LoginPage() {
     }
     
     setIsLoading(true);
-    // Note: signIn handles navigation internally on success
     await signIn(loginEmail, loginPassword);
-    
     setIsLoading(false);
   };
 
@@ -86,10 +88,10 @@ export default function LoginPage() {
     e.preventDefault();
     setErrors({});
     
-    const validation = signupSchema.safeParse({ 
-      nome: signupNome, 
-      email: signupEmail, 
-      password: signupPassword 
+    const validation = signupSchema.safeParse({
+      nome: signupNome,
+      email: signupEmail,
+      password: signupPassword,
     });
     
     if (!validation.success) {
@@ -103,23 +105,28 @@ export default function LoginPage() {
     
     setIsLoading(true);
     const { error } = await signUp(signupEmail, signupPassword, signupNome, selectedRole);
-    
-    if (!error) {
-      // Auto-login after successful signup
-      await signIn(signupEmail, signupPassword);
-    }
-    
     setIsLoading(false);
+    
+    // If signup was successful, show success message and switch to login tab
+    if (!error) {
+      toast.success("Conta criada com sucesso! Verifique seu email para confirmar sua conta.");
+      // Switch to login tab
+      const tabsList = document.querySelector('[role="tablist"]');
+      if (tabsList) {
+        const loginTab = tabsList.querySelector('[data-value="login"]') as HTMLButtonElement;
+        if (loginTab) loginTab.click();
+      }
+    }
   };
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Background decoration (using existing COMET colors) */}
+      {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/10 rounded-full blur-3xl" />
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-info/10 rounded-full blur-3xl" />
       </div>
-
+      
       <div className="relative z-10 w-full max-w-md">
         {/* Logo and Title */}
         <div className="text-center mb-8 animate-fade-in">
@@ -135,7 +142,7 @@ export default function LoginPage() {
             Projetos de Consultoria, Mentoria e Treinamento
           </p>
         </div>
-
+        
         {/* Auth Card */}
         <Card className="glass-card animate-fade-in">
           <CardContent className="pt-6">
@@ -179,8 +186,8 @@ export default function LoginPage() {
                     {errors.password && <p className="text-sm text-danger">{errors.password}</p>}
                   </div>
                   
-                  <Button
-                    type="submit"
+                  <Button 
+                    type="submit" 
                     className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                     disabled={isLoading}
                   >
@@ -274,8 +281,8 @@ export default function LoginPage() {
                     </div>
                   </div>
                   
-                  <Button
-                    type="submit"
+                  <Button 
+                    type="submit" 
                     className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                     disabled={isLoading}
                   >
@@ -293,7 +300,7 @@ export default function LoginPage() {
             </Tabs>
           </CardContent>
         </Card>
-
+        
         {/* Features */}
         <div className="mt-8 grid grid-cols-4 gap-4 animate-fade-in" style={{ animationDelay: '200ms' }}>
           {[
