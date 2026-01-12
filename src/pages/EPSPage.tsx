@@ -5,10 +5,10 @@ import { EPSView } from '@/components/eps/EPSView';
 import { ProjectForm } from '@/components/forms/ProjectForm';
 import { AreaForm } from '@/components/forms/AreaForm';
 import { useProjects } from '@/integrations/supabase/hooks/projects';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertTriangle } from 'lucide-react';
 
 export default function EPSPage() {
-  const { data: projects, isLoading } = useProjects();
+  const { data: projects, isLoading, error } = useProjects();
   const [isProjectFormOpen, setIsProjectFormOpen] = useState(false);
   const [isAreaFormOpen, setIsAreaFormOpen] = useState(false);
   
@@ -29,6 +29,23 @@ export default function EPSPage() {
       <MainLayout>
         <div className="flex items-center justify-center h-[80vh]">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
+  
+  if (error) {
+    return (
+      <MainLayout>
+        <Header 
+          title="EPS - Estrutura do Projeto" 
+          subtitle="Gerencie as áreas e tarefas do projeto"
+          showProjectSelector={false}
+        />
+        <div className="text-center py-12 text-danger border border-danger/50 rounded-lg p-6 bg-danger/10 mx-auto max-w-lg">
+          <AlertTriangle className="h-8 w-8 mx-auto mb-3" />
+          <p className="font-semibold mb-2">Erro ao carregar projetos:</p>
+          <p className="text-sm">{error.message}</p>
         </div>
       </MainLayout>
     );

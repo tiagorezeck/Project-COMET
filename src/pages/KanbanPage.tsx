@@ -4,10 +4,10 @@ import { Header } from '@/components/layout/Header';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
 import { TaskForm } from '@/components/forms/TaskForm'; // Import TaskForm
 import { useAllTasks } from '@/integrations/supabase/hooks/tasks';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertTriangle } from 'lucide-react';
 
 export default function KanbanPage() {
-  const { data: tasks, isLoading } = useAllTasks();
+  const { data: tasks, isLoading, error } = useAllTasks();
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false); // State for Task Form
 
   if (isLoading) {
@@ -15,6 +15,23 @@ export default function KanbanPage() {
       <MainLayout>
         <div className="flex items-center justify-center h-[80vh]">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
+  
+  if (error) {
+    return (
+      <MainLayout>
+        <Header 
+          title="Kanban" 
+          subtitle="Visualize e gerencie o fluxo de trabalho"
+          showProjectSelector={false}
+        />
+        <div className="text-center py-12 text-danger border border-danger/50 rounded-lg p-6 bg-danger/10 mx-auto max-w-lg">
+          <AlertTriangle className="h-8 w-8 mx-auto mb-3" />
+          <p className="font-semibold mb-2">Erro ao carregar tarefas:</p>
+          <p className="text-sm">{error.message}</p>
         </div>
       </MainLayout>
     );
