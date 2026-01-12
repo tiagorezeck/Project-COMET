@@ -20,6 +20,8 @@ export interface User {
   avatar?: string;
   role: UserRole;
   position: string; // e.g., líder, técnico, analista
+  dateOfBirth?: string; // New field
+  whatsapp?: string; // New field
 }
 
 export interface Client {
