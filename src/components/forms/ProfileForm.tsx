@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Loader2, Mail, User, Briefcase, CalendarIcon, Phone } from "lucide-react";
+import { Loader2, Mail, User, Briefcase, CalendarIcon, Phone, Building2 } from "lucide-react";
 import { useCreateClientProfile } from "@/integrations/supabase/mutations/client-profiles";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserRole } from "@/types/project";
@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useCompanies } from "@/integrations/supabase/hooks/companies"; // Import useCompanies
 
 const profileFormSchema = z.object({
   name: z.string().min(2, "O nome deve ter pelo menos 2 caracteres."),
@@ -21,6 +22,7 @@ const profileFormSchema = z.object({
   position: z.string().min(2, "O cargo é obrigatório."),
   dateOfBirth: z.date().optional(),
   whatsapp: z.string().optional(),
+  companyId: z.string().optional(), // New field
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -33,6 +35,7 @@ interface ProfileFormProps {
 
 export function ProfileForm({ open, onOpenChange, defaultRole = 'client' }: ProfileFormProps) {
   const createProfileMutation = useCreateClientProfile();
+  const { data: companies, isLoading: isLoadingCompanies } = useCompanies();
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -43,6 +46,7 @@ export function ProfileForm({ open, onOpenChange, defaultRole = 'client' }: Prof
       position: "",
       dateOfBirth: undefined,
       whatsapp: "",
+      companyId: "",
     },
   });
 
@@ -50,6 +54,8 @@ export function ProfileForm({ open, onOpenChange, defaultRole = 'client' }: Prof
     const formattedValues = {
       ...values,
       dateOfBirth: values.dateOfBirth ? format(values.dateOfBirth, 'yyyy-MM-dd') : undefined,
+      // Ensure companyId is passed as string or undefined
+      companyId: values.companyId || undefined,
     };
     
     await createProfileMutation.mutateAsync(formattedValues);
@@ -65,6 +71,8 @@ export function ProfileForm({ open, onOpenChange, defaultRole = 'client' }: Prof
     { role: 'consultant' as UserRole, label: 'Consultor', icon: User },
     { role: 'admin' as UserRole, label: 'Administrador', icon: User },
   ];
+  
+  const availableCompanies = companies || [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -143,6 +151,40 @@ export function ProfileForm({ open, onOpenChange, defaultRole = 'client' }: Prof
                   <FormControl>
                     <Input type="email" placeholder="email@exemplo.com" {...field} className="bg-card-elevated border-border" />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="companyId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Empresa Associada (Opcional)</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="bg-card-elevated border-border">
+                        <SelectValue placeholder={isLoadingCompanies ? "Carregando empresas..." : "Selecione a empresa"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent className="bg-card border-border">
+                      {isLoadingCompanies ? (
+                        <SelectItem value="loading" disabled>Carregando empresas...</SelectItem>
+                      ) : availableCompanies.length === 0 ? (
+                        <SelectItem value="no-companies" disabled>Nenhuma empresa cadastrada</SelectItem>
+                      ) : (
+                        availableCompanies.map(company => (
+                          <SelectItem key={company.id} value={company.id}>
+                            <div className="flex items-center gap-2">
+                              <Building2 size={14} className="text-muted-foreground" />
+                              {company.name}
+                            </div>
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

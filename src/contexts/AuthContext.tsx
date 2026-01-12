@@ -20,7 +20,7 @@ interface AuthState {
 
 interface AuthContextType extends AuthState {
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, name: string, role: AppRole) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, name: string, role: AppRole, companyId?: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<{ name: string }>) => Promise<{ error: string | null }>;
 }
@@ -43,7 +43,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         // Get user profile
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('id, full_name, role') // FIX: Selecting full_name
+          .select('id, full_name, role')
           .eq('id', session.user.id)
           .single();
 
@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
             isAuthenticated: true,
             user: {
               id: profile.id,
-              name: profile.full_name, // FIX: Using full_name
+              name: profile.full_name,
               role: profile.role as AppRole,
               email: session.user.email || '',
             },
@@ -82,7 +82,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         // Get user profile
         supabase
           .from('profiles')
-          .select('id, full_name, role') // FIX: Selecting full_name
+          .select('id, full_name, role')
           .eq('id', session.user.id)
           .single()
           .then(({ data: profile, error }) => {
@@ -91,7 +91,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
                 isAuthenticated: true,
                 user: {
                   id: profile.id,
-                  name: profile.full_name, // FIX: Using full_name
+                  name: profile.full_name,
                   role: profile.role as AppRole,
                   email: session.user.email || '',
                 },
@@ -147,7 +147,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
       // Get user profile
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id, full_name, role') // FIX: Selecting full_name
+        .select('id, full_name, role')
         .eq('id', data.user.id)
         .single();
 
@@ -157,7 +157,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         isAuthenticated: true,
         user: {
           id: profile.id,
-          name: profile.full_name, // FIX: Using full_name
+          name: profile.full_name,
           role: profile.role as AppRole,
           email: data.user.email || '',
         },
@@ -173,16 +173,17 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     }
   };
 
-  const signUp = async (email: string, password: string, name: string, role: AppRole) => {
+  const signUp = async (email: string, password: string, name: string, role: AppRole, companyId?: string) => {
     try {
-      // Pass the desired role and full name to the user metadata
+      // Pass the desired role, full name, and company ID to the user metadata
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
-            full_name: name, // Use full_name for the trigger to pick up
-            role: role, // Pass role to metadata
+            full_name: name,
+            role: role,
+            company_id: companyId, // Pass company ID to metadata for the trigger
           },
         },
       });
@@ -190,10 +191,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
       if (error) throw error;
 
       // The profile creation is now handled by the database trigger (handle_new_user)
-      // We rely on the trigger to insert the profile into the 'profiles' table.
       
-      toast.success(`Conta criada com sucesso para ${name}! Verifique seu email para confirmar sua conta.`);
-
       return { error: null };
     } catch (error: any) {
       console.error('Sign up error:', error);

@@ -3,12 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { User, UserRole, ProductivityMetrics } from "@/types/project";
 
 // Type definition for fetched profile data (simplified for hooks)
-export type Profile = Pick<User, 'id' | 'name' | 'role' | 'email' | 'position' | 'dateOfBirth' | 'whatsapp'> & { avatar?: string };
+export type Profile = Pick<User, 'id' | 'name' | 'role' | 'email' | 'position' | 'dateOfBirth' | 'whatsapp' | 'companyId'> & { avatar?: string };
 
 const fetchProfiles = async (): Promise<Profile[]> => {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, role, email, position, date_of_birth, whatsapp, avatar_url')
+    .select('id, full_name, role, email, position, date_of_birth, whatsapp, avatar_url, company_id')
     .order('full_name', { ascending: true });
 
   if (error) throw new Error(error.message);
@@ -23,6 +23,7 @@ const fetchProfiles = async (): Promise<Profile[]> => {
     dateOfBirth: p.date_of_birth || undefined,
     whatsapp: p.whatsapp || undefined,
     avatar: p.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.full_name}`,
+    companyId: p.company_id || undefined,
   }));
 };
 

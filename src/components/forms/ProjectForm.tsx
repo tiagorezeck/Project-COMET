@@ -7,19 +7,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CalendarIcon, Loader2 } from "lucide-react";
+import { CalendarIcon, Loader2, Building2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useCreateProject } from "@/integrations/supabase/mutations/projects";
-import { useProfiles } from "@/integrations/supabase/hooks/profiles";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useCompanies } from "@/integrations/supabase/hooks/companies"; // Import useCompanies
 
 const projectSchema = z.object({
   name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres."),
   description: z.string().optional(),
-  clientId: z.string().uuid("Selecione um cliente válido."),
+  companyId: z.string().uuid("Selecione uma empresa válida."), // Changed to companyId
   startDate: z.date({ required_error: "Data de início é obrigatória." }),
   endDate: z.date({ required_error: "Data final é obrigatória." }),
 }).refine(data => data.endDate >= data.startDate, {
@@ -35,7 +35,7 @@ interface ProjectFormProps {
 }
 
 export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
-  const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  const { data: companies, isLoading: isLoadingCompanies } = useCompanies(); // Fetch companies
   const createProjectMutation = useCreateProject();
 
   const form = useForm<ProjectFormValues>({
@@ -43,7 +43,7 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
     defaultValues: {
       name: "",
       description: "",
-      clientId: "",
+      companyId: "", // Changed to companyId
       startDate: undefined,
       endDate: undefined,
     },
@@ -64,7 +64,7 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
     }
   };
   
-  const clientProfiles = profiles?.filter(p => p.role === 'client') || [];
+  const availableCompanies = companies || [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,25 +108,28 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
             
             <FormField
               control={form.control}
-              name="clientId"
+              name="companyId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Cliente</FormLabel>
+                  <FormLabel>Empresa Cliente</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="bg-card-elevated border-border">
-                        <SelectValue placeholder="Selecione o cliente responsável" />
+                        <SelectValue placeholder="Selecione a empresa cliente" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="bg-card border-border">
-                      {isLoadingProfiles ? (
-                        <SelectItem value="loading" disabled>Carregando clientes...</SelectItem>
-                      ) : clientProfiles.length === 0 ? (
-                        <SelectItem value="no-clients" disabled>Nenhum cliente encontrado</SelectItem>
+                      {isLoadingCompanies ? (
+                        <SelectItem value="loading" disabled>Carregando empresas...</SelectItem>
+                      ) : availableCompanies.length === 0 ? (
+                        <SelectItem value="no-companies" disabled>Nenhuma empresa encontrada</SelectItem>
                       ) : (
-                        clientProfiles.map(client => (
-                          <SelectItem key={client.id} value={client.id}>
-                            {client.name}
+                        availableCompanies.map(company => (
+                          <SelectItem key={company.id} value={company.id}>
+                            <div className="flex items-center gap-2">
+                              <Building2 size={14} className="text-muted-foreground" />
+                              {company.name}
+                            </div>
                           </SelectItem>
                         ))
                       )}

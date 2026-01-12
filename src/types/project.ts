@@ -13,6 +13,12 @@ export type TaskStatus =
 
 export type Criticality = 'urgent' | 'high' | 'normal' | 'low';
 
+export interface Company {
+  id: string;
+  name: string;
+  contactEmail?: string;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -22,6 +28,7 @@ export interface User {
   position: string; // e.g., líder, técnico, analista
   dateOfBirth?: string; // New field
   whatsapp?: string; // New field
+  companyId?: string; // New field
 }
 
 export interface Client {
@@ -35,7 +42,7 @@ export interface Project {
   id: string;
   name: string;
   description: string;
-  clientId: string;
+  companyId: string; // Changed from clientId
   startDate: string;
   endDate: string;
   progress: number;

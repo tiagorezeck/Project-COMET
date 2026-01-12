@@ -10,10 +10,11 @@ interface NewClientProfile {
   position: string;
   whatsapp?: string;
   role: UserRole;
+  companyId?: string; // New field
 }
 
 const createClientProfile = async (profile: NewClientProfile) => {
-  // Supabase will automatically generate a UUID for the ID since we removed the FK constraint
+  // This mutation is used for manual profile creation by Admins (not Auth signup)
   const { data, error } = await supabase
     .from('profiles')
     .insert({
@@ -23,6 +24,7 @@ const createClientProfile = async (profile: NewClientProfile) => {
       position: profile.position,
       whatsapp: profile.whatsapp,
       role: profile.role,
+      company_id: profile.companyId, // Include company_id
       // avatar_url is optional and can be added later
     })
     .select()

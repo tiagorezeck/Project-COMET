@@ -47,7 +47,7 @@ const mapDbProjectToProject = (dbProject: any): Project => ({
   id: dbProject.id,
   name: dbProject.name,
   description: dbProject.description || '',
-  clientId: dbProject.client_id || '',
+  companyId: dbProject.company_id || '', // Changed from clientId
   startDate: dbProject.start_date || '',
   endDate: dbProject.end_date || '',
   progress: dbProject.progress,

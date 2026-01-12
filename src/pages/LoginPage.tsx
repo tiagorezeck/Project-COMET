@@ -6,10 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Rocket, Users, Shield, BarChart3, Target, TrendingUp, Mail, Lock, User, Briefcase } from "lucide-react";
+import { Rocket, Users, Shield, BarChart3, Target, TrendingUp, Mail, Lock, User, Briefcase, Building2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { z } from "zod";
-import { toast } from "sonner"; // Importação corrigida
+import { toast } from "sonner";
+import { useCompanies } from "@/integrations/supabase/hooks/companies";
+import { useCreateCompany } from "@/integrations/supabase/mutations/companies";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -20,11 +23,25 @@ const signupSchema = z.object({
   nome: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
   email: z.string().email("Email inválido"),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
+  companyName: z.string().optional(),
+  companyId: z.string().optional(),
+}).superRefine((data, ctx) => {
+  // If role is client, companyName is required
+  if ((data as any).role === 'client' && (!data.companyName || data.companyName.trim().length < 2)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "O nome da empresa é obrigatório para clientes.",
+      path: ['companyName'],
+    });
+  }
 });
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { signIn, signUp } = useAuth();
+  const { data: companies, isLoading: isLoadingCompanies } = useCompanies();
+  const createCompanyMutation = useCreateCompany();
+  
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRole, setSelectedRole] = useState<AppRole>('consultant');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -37,6 +54,8 @@ export default function LoginPage() {
   const [signupNome, setSignupNome] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
+  const [signupCompanyName, setSignupCompanyName] = useState("");
+  const [signupCompanyId, setSignupCompanyId] = useState("");
 
   const roles = [
     { 
@@ -89,11 +108,16 @@ export default function LoginPage() {
     e.preventDefault();
     setErrors({});
     
-    const validation = signupSchema.safeParse({
+    const rawData = {
       nome: signupNome,
       email: signupEmail,
       password: signupPassword,
-    });
+      role: selectedRole,
+      companyName: signupCompanyName,
+      companyId: signupCompanyId,
+    };
+
+    const validation = signupSchema.safeParse(rawData);
     
     if (!validation.success) {
       const fieldErrors: Record<string, string> = {};
@@ -105,20 +129,54 @@ export default function LoginPage() {
     }
     
     setIsLoading(true);
-    const { error } = await signUp(signupEmail, signupPassword, signupNome, selectedRole);
-    setIsLoading(false);
-    
-    // If signup was successful, show success message and switch to login tab
-    if (!error) {
+    let finalCompanyId = signupCompanyId;
+
+    try {
+      // 1. Handle Company Creation (if role is client)
+      if (selectedRole === 'client' && signupCompanyName) {
+        const newCompany = await createCompanyMutation.mutateAsync({
+          name: signupCompanyName,
+          contactEmail: signupEmail,
+        });
+        finalCompanyId = newCompany.id;
+      }
+
+      // 2. Handle User Signup
+      const { error } = await signUp(
+        signupEmail, 
+        signupPassword, 
+        signupNome, 
+        selectedRole, 
+        finalCompanyId // Pass company ID to AuthContext for metadata
+      );
+      
+      if (error) {
+        // If signup fails, show error and stop loading
+        toast.error(error);
+        setIsLoading(false);
+        return;
+      }
+      
+      // If successful, show success message and switch to login tab
       toast.success("Conta criada com sucesso! Verifique seu email para confirmar sua conta.");
+      
       // Switch to login tab
       const tabsList = document.querySelector('[role="tablist"]');
       if (tabsList) {
         const loginTab = tabsList.querySelector('[data-value="login"]') as HTMLButtonElement;
         if (loginTab) loginTab.click();
       }
+      
+    } catch (error: any) {
+      // Handle errors from company creation or general signup
+      toast.error(error.message || "Ocorreu um erro durante o cadastro.");
+    } finally {
+      setIsLoading(false);
     }
   };
+
+  const isClientRole = selectedRole === 'client';
+  const isConsultantOrAdmin = selectedRole === 'consultant' || selectedRole === 'admin';
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 relative overflow-hidden">
@@ -194,7 +252,7 @@ export default function LoginPage() {
                   >
                     {isLoading ? (
                       <div className="flex items-center gap-2">
-                        <div className="h-4 w-4 border-2 border-primary/30 border-t-primary-foreground rounded-full animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                         Entrando...
                       </div>
                     ) : (
@@ -206,6 +264,34 @@ export default function LoginPage() {
               
               <TabsContent value="signup">
                 <form onSubmit={handleSignup} className="space-y-4">
+                  {/* Role Selection */}
+                  <div className="space-y-2">
+                    <Label>Perfil</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {roles.map((item) => (
+                        <button
+                          key={item.role}
+                          type="button"
+                          onClick={() => setSelectedRole(item.role)}
+                          className={cn(
+                            "p-3 rounded-lg border text-center transition-all",
+                            selectedRole === item.role 
+                              ? "border-primary bg-primary/10 ring-1 ring-primary" 
+                              : "border-border hover:border-primary/50 bg-card-elevated"
+                          )}
+                        >
+                          <div className={cn(
+                            "mx-auto h-8 w-8 rounded-lg bg-gradient-to-br flex items-center justify-center mb-1",
+                            item.color
+                          )}>
+                            <item.icon className="h-4 w-4 text-white" />
+                          </div>
+                          <span className="text-xs font-medium text-foreground">{item.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  
                   <div className="space-y-2">
                     <Label htmlFor="signup-nome">Nome</Label>
                     <div className="relative">
@@ -254,42 +340,59 @@ export default function LoginPage() {
                     {errors.password && <p className="text-sm text-danger">{errors.password}</p>}
                   </div>
                   
-                  {/* Role Selection */}
-                  <div className="space-y-2">
-                    <Label>Perfil</Label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {roles.map((item) => (
-                        <button
-                          key={item.role}
-                          type="button"
-                          onClick={() => setSelectedRole(item.role)}
-                          className={cn(
-                            "p-3 rounded-lg border text-center transition-all",
-                            selectedRole === item.role 
-                              ? "border-primary bg-primary/10 ring-1 ring-primary" 
-                              : "border-border hover:border-primary/50 bg-card-elevated"
-                          )}
-                        >
-                          <div className={cn(
-                            "mx-auto h-8 w-8 rounded-lg bg-gradient-to-br flex items-center justify-center mb-1",
-                            item.color
-                          )}>
-                            <item.icon className="h-4 w-4 text-white" />
-                          </div>
-                          <span className="text-xs font-medium text-foreground">{item.title}</span>
-                        </button>
-                      ))}
+                  {/* Company Association Field */}
+                  {isClientRole ? (
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-company-name">Nome da Empresa (Cliente)</Label>
+                      <div className="relative">
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="signup-company-name"
+                          type="text"
+                          placeholder="Nome da sua empresa"
+                          className="pl-10 bg-card-elevated border-border"
+                          value={signupCompanyName}
+                          onChange={(e) => setSignupCompanyName(e.target.value)}
+                        />
+                      </div>
+                      {errors.companyName && <p className="text-sm text-danger">{errors.companyName}</p>}
                     </div>
-                  </div>
+                  ) : isConsultantOrAdmin && (
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-company-id">Empresa Associada (Opcional)</Label>
+                      <Select onValueChange={setSignupCompanyId} value={signupCompanyId}>
+                        <SelectTrigger className="bg-card-elevated border-border">
+                          <SelectValue placeholder={isLoadingCompanies ? "Carregando empresas..." : "Selecione a empresa"} />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border">
+                          {isLoadingCompanies ? (
+                            <SelectItem value="" disabled>Carregando...</SelectItem>
+                          ) : (
+                            companies?.map(company => (
+                              <SelectItem key={company.id} value={company.id}>
+                                <div className="flex items-center gap-2">
+                                  <Building2 size={14} className="text-muted-foreground" />
+                                  {company.name}
+                                </div>
+                              </SelectItem>
+                            ))
+                          )}
+                          {companies?.length === 0 && (
+                            <SelectItem value="" disabled>Nenhuma empresa cadastrada</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                   
                   <Button 
                     type="submit" 
                     className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-                    disabled={isLoading}
+                    disabled={isLoading || createCompanyMutation.isPending}
                   >
-                    {isLoading ? (
+                    {(isLoading || createCompanyMutation.isPending) ? (
                       <div className="flex items-center gap-2">
-                        <div className="h-4 w-4 border-2 border-primary/30 border-t-primary-foreground rounded-full animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                         Cadastrando...
                       </div>
                     ) : (

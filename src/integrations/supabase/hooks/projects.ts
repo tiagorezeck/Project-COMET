@@ -8,7 +8,7 @@ const fetchProjects = async (): Promise<Project[]> => {
   const { data, error } = await supabase
     .from('projects')
     .select(`
-      *,
+      id, name, description, company_id, start_date, end_date, progress, status, created_at, updated_at,
       areas (
         *,
         tasks (
@@ -57,7 +57,7 @@ export const useProject = (projectId: string) => {
       const { data, error } = await supabase
         .from('projects')
         .select(`
-          *,
+          id, name, description, company_id, start_date, end_date, progress, status, created_at, updated_at,
           areas (
             *,
             tasks (

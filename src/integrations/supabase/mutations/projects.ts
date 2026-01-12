@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { TaskStatus, Criticality } from "@/types/project";
 
 // --- Project Mutations ---
 
 interface NewProject {
   name: string;
   description: string;
-  clientId: string;
+  companyId: string; // Changed from clientId
   startDate: string;
   endDate: string;
 }
@@ -18,7 +19,7 @@ const createProject = async (project: NewProject) => {
     .insert({
       name: project.name,
       description: project.description,
-      client_id: project.clientId,
+      company_id: project.companyId, // Changed column name
       start_date: project.startDate,
       end_date: project.endDate,
       status: 'pending',

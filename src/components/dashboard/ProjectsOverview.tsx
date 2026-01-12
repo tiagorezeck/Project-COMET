@@ -1,36 +1,34 @@
 import { useProjects } from '@/integrations/supabase/hooks/projects';
 import { useProfiles } from '@/integrations/supabase/hooks/profiles';
+import { useCompanies } from '@/integrations/supabase/hooks/companies'; // Import useCompanies
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, Users, Loader2 } from 'lucide-react';
 import { Project } from '@/types/project';
 
-// Helper function to find client/consultant info (using profiles for now)
-const getClientInfo = (projectId: string, projects: Project[], profiles: any[]) => {
-  const project = projects.find(p => p.id === projectId);
-  if (!project) return { name: 'N/A', consultantCount: 0, logo: 'https://api.dicebear.com/7.x/shapes/svg?seed=Default' };
-  
-  // Assuming client_id is a user ID
-  const clientProfile = profiles.find(p => p.id === project.clientId);
+// Helper function to find company info
+const getCompanyInfo = (companyId: string, companies: any[]) => {
+  const company = companies.find(c => c.id === companyId);
   
   // Placeholder for consultant count until project_members hook is implemented
   const consultantCount = 1; 
   
   return {
-    name: clientProfile?.name || 'Cliente Desconhecido',
+    name: company?.name || 'Empresa Desconhecida',
     consultantCount: consultantCount,
-    logo: clientProfile?.avatar || 'https://api.dicebear.com/7.x/shapes/svg?seed=Default',
+    // Using a generic logo placeholder for the company
+    logo: 'https://api.dicebear.com/7.x/shapes/svg?seed=' + companyId, 
   };
 };
 
 export function ProjectsOverview() {
   const { data: projects, isLoading: isLoadingProjects } = useProjects();
-  const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  const { data: companies, isLoading: isLoadingCompanies } = useCompanies(); // Fetch companies
   
   const activeProjects = projects || [];
-  const allProfiles = profiles || [];
+  const allCompanies = companies || [];
 
-  if (isLoadingProjects || isLoadingProfiles) {
+  if (isLoadingProjects || isLoadingCompanies) {
     return (
       <div className="glass-card p-6 animate-fade-in-up">
         <div className="h-48 flex items-center justify-center text-muted-foreground">
@@ -53,7 +51,7 @@ export function ProjectsOverview() {
       
       <div className="space-y-4">
         {activeProjects.slice(0, 3).map((project) => { // Limiting to 3 for overview
-          const clientInfo = getClientInfo(project.id, activeProjects, allProfiles);
+          const companyInfo = getCompanyInfo(project.companyId, allCompanies);
           
           return (
             <div 
@@ -64,8 +62,8 @@ export function ProjectsOverview() {
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
                     <img 
-                      src={clientInfo.logo} 
-                      alt={clientInfo.name}
+                      src={companyInfo.logo} 
+                      alt={companyInfo.name}
                       className="w-6 h-6 rounded"
                     />
                   </div>
@@ -73,7 +71,7 @@ export function ProjectsOverview() {
                     <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">
                       {project.name}
                     </h4>
-                    <p className="text-xs text-muted-foreground">{clientInfo.name}</p>
+                    <p className="text-xs text-muted-foreground">{companyInfo.name}</p>
                   </div>
                 </div>
                 <Badge 
@@ -104,7 +102,7 @@ export function ProjectsOverview() {
                 </div>
                 <div className="flex items-center gap-1">
                   <Users size={12} />
-                  <span>{clientInfo.consultantCount} consultores</span>
+                  <span>{companyInfo.consultantCount} consultores</span>
                 </div>
               </div>
             </div>
