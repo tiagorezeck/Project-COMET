@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useProfiles } from '@/integrations/supabase/hooks/profiles';
 import { Task, TaskStatus, Area } from '@/types/project';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { format, differenceInDays, startOfWeek, endOfWeek, addDays, isSameDay } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 const statusColors: Record<TaskStatus, string> = {
   executing: 'bg-status-executing',
@@ -16,13 +18,13 @@ const statusColors: Record<TaskStatus, string> = {
   pending: 'bg-status-pending',
 };
 
-// Generate dates for the timeline (using a fixed range for simplicity, ideally dynamic based on project dates)
-const generateDates = (startDate: Date, days: number) => {
+// Generate dates for the timeline
+const generateDates = (startDate: Date, endDate: Date) => {
   const dates = [];
-  for (let i = 0; i < days; i++) {
-    const date = new Date(startDate);
-    date.setDate(date.getDate() + i);
-    dates.push(date);
+  let currentDate = new Date(startDate);
+  while (currentDate <= endDate) {
+    dates.push(new Date(currentDate));
+    currentDate = addDays(currentDate, 1);
   }
   return dates;
 };
@@ -34,22 +36,68 @@ interface GanttChartProps {
 
 export function GanttChart({ areas, tasks }: GanttChartProps) {
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
-  const profilesMap = new Map(profiles?.map(p => [p.id, p]));
+  const profilesMap = useMemo(() => new Map(profiles?.map(p => [p.id, p])), [profiles]);
 
-  // Determine the date range dynamically based on tasks, or use a fixed window
-  const [viewStart] = useState(new Date('2026-01-01')); // Placeholder start date
-  const days = 60;
-  const cellWidth = 40;
-  
-  const dates = generateDates(viewStart, days);
+  // --- Dynamic Date Calculation ---
+  const { viewStart, viewEnd, dates, totalDays } = useMemo(() => {
+    if (tasks.length === 0) {
+      const today = new Date();
+      return {
+        viewStart: today,
+        viewEnd: addDays(today, 60),
+        dates: generateDates(today, addDays(today, 60)),
+        totalDays: 60,
+      };
+    }
+
+    const allStartDates = tasks.map(t => new Date(t.startDate)).filter(d => !isNaN(d.getTime()));
+    const allEndDates = tasks.map(t => new Date(t.endDate)).filter(d => !isNaN(d.getTime()));
+
+    if (allStartDates.length === 0 || allEndDates.length === 0) {
+      const today = new Date();
+      return {
+        viewStart: today,
+        viewEnd: addDays(today, 60),
+        dates: generateDates(today, addDays(today, 60)),
+        totalDays: 60,
+      };
+    }
+
+    // Find the earliest start date and latest end date
+    const minDate = new Date(Math.min(...allStartDates.map(d => d.getTime())));
+    const maxDate = new Date(Math.max(...allEndDates.map(d => d.getTime())));
+
+    // Set view range to start at the beginning of the week of the earliest task, 
+    // and end at the end of the week of the latest task, plus a buffer.
+    const start = startOfWeek(minDate, { locale: ptBR });
+    const end = endOfWeek(addDays(maxDate, 7), { locale: ptBR }); // Add 7 days buffer
+
+    const generatedDates = generateDates(start, end);
+    const daysCount = generatedDates.length;
+
+    return {
+      viewStart: start,
+      viewEnd: end,
+      dates: generatedDates,
+      totalDays: daysCount,
+    };
+  }, [tasks]);
+  // ---------------------------------
+
+  const [cellWidth] = useState(40); // Fixed width for each day cell
+  const timelineWidth = totalDays * cellWidth;
 
   const getTaskPosition = (task: Task) => {
     const start = new Date(task.startDate);
     const end = new Date(task.endDate);
     
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+      return { left: 0, width: 0 };
+    }
+
     // Calculate difference in days from viewStart
-    const startDiff = Math.floor((start.getTime() - viewStart.getTime()) / (1000 * 60 * 60 * 24));
-    const duration = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const startDiff = differenceInDays(start, viewStart);
+    const duration = differenceInDays(end, start) + 1;
     
     return {
       left: startDiff * cellWidth,
@@ -57,14 +105,21 @@ export function GanttChart({ areas, tasks }: GanttChartProps) {
     };
   };
 
-  const weeks = [];
-  for (let i = 0; i < dates.length; i += 7) {
-    weeks.push(dates.slice(i, i + 7));
-  }
+  // Group dates into weeks for header display
+  const weeks = useMemo(() => {
+    const weekGroups = [];
+    for (let i = 0; i < dates.length; i += 7) {
+      weekGroups.push(dates.slice(i, i + 7));
+    }
+    return weekGroups;
+  }, [dates]);
   
   if (isLoadingProfiles) {
     return <div className="glass-card p-6 flex items-center justify-center h-96"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
+
+  const today = new Date();
+  const todayPosition = differenceInDays(today, viewStart) * cellWidth;
 
   return (
     <div className="glass-card overflow-hidden animate-fade-in-up">
@@ -75,7 +130,7 @@ export function GanttChart({ areas, tasks }: GanttChartProps) {
             <ChevronLeft size={16} />
           </Button>
           <span className="text-sm font-medium text-foreground">
-            Janeiro - Fevereiro 2026
+            {format(viewStart, 'MMM yyyy', { locale: ptBR })} - {format(viewEnd, 'MMM yyyy', { locale: ptBR })}
           </span>
           <Button variant="outline" size="sm">
             <ChevronRight size={16} />
@@ -100,7 +155,7 @@ export function GanttChart({ areas, tasks }: GanttChartProps) {
           </div>
           
           {/* Tasks */}
-          <div className="divide-y divide-border/50">
+          <div className="divide-y divide-border/50 max-h-[70vh] overflow-y-auto">
             {areas.map((area) => (
               <div key={area.id}>
                 {/* Area Header */}
@@ -134,7 +189,7 @@ export function GanttChart({ areas, tasks }: GanttChartProps) {
         {/* Timeline */}
         <div className="flex-1 overflow-x-auto">
           {/* Date Headers */}
-          <div className="h-16 border-b border-border bg-muted/30 flex">
+          <div className="h-16 border-b border-border bg-muted/30 flex sticky top-0 z-10" style={{ width: timelineWidth }}>
             {/* Weeks */}
             <div className="flex">
               {weeks.map((week, weekIndex) => (
@@ -145,18 +200,25 @@ export function GanttChart({ areas, tasks }: GanttChartProps) {
                 >
                   <div className="h-8 flex items-center justify-center border-b border-border/50">
                     <span className="text-xs font-medium text-muted-foreground">
-                      Semana {weekIndex + 1}
+                      {format(week[0], 'dd/MM', { locale: ptBR })}
                     </span>
                   </div>
                   <div className="h-8 flex">
                     {week.map((date, dateIndex) => (
                       <div 
                         key={dateIndex}
-                        className="flex items-center justify-center border-r border-border/30 last:border-r-0"
+                        className={cn(
+                          "flex items-center justify-center border-r border-border/30 last:border-r-0",
+                          (date.getDay() === 0 || date.getDay() === 6) && "bg-muted/50", // Weekend highlight
+                          isSameDay(date, today) && "bg-primary/10 border-primary/50" // Today highlight
+                        )}
                         style={{ width: cellWidth }}
                       >
-                        <span className="text-xs text-muted-foreground">
-                          {date.getDate()}
+                        <span className={cn(
+                          "text-xs text-muted-foreground",
+                          isSameDay(date, today) && "font-bold text-primary"
+                        )}>
+                          {format(date, 'EEE', { locale: ptBR }).charAt(0)}
                         </span>
                       </div>
                     ))}
@@ -166,18 +228,30 @@ export function GanttChart({ areas, tasks }: GanttChartProps) {
             </div>
           </div>
 
-          {/* Timeline Grid */}
-          <div className="relative">
+          {/* Timeline Grid and Bars */}
+          <div className="relative" style={{ width: timelineWidth }}>
             {/* Grid Lines */}
             <div className="absolute inset-0 flex">
-              {dates.map((_, index) => (
+              {dates.map((date, index) => (
                 <div 
                   key={index}
-                  className="border-r border-border/20"
+                  className={cn(
+                    "border-r border-border/20",
+                    (date.getDay() === 0 || date.getDay() === 6) && "bg-muted/10",
+                    isSameDay(date, today) && "bg-primary/5"
+                  )}
                   style={{ width: cellWidth }}
                 />
               ))}
             </div>
+            
+            {/* Today Line */}
+            {todayPosition >= 0 && todayPosition < timelineWidth && (
+              <div 
+                className="absolute top-0 bottom-0 w-0.5 bg-primary/50 z-20"
+                style={{ left: todayPosition }}
+              />
+            )}
 
             {/* Task Bars */}
             <div className="relative">
@@ -189,6 +263,8 @@ export function GanttChart({ areas, tasks }: GanttChartProps) {
                   {/* Task Rows */}
                   {area.tasks.map((task) => {
                     const position = getTaskPosition(task);
+                    if (position.width === 0) return null; // Skip tasks without valid dates
+                    
                     return (
                       <div key={task.id} className="h-12 relative flex items-center">
                         <div
