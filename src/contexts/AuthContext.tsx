@@ -27,7 +27,7 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+export const AuthProvider = ({ children }: { ReactNode }) => {
   const navigate = useNavigate();
   const [state, setState] = useState<AuthState>({
     isAuthenticated: false,
@@ -167,45 +167,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return { error: null };
     } catch (error: any) {
       console.error('Sign in error:', error);
-      toast.error("Credenciais inválidas.");
+      // Supabase returns 'Invalid login credentials' for failed sign-in attempts.
+      toast.error("Credenciais inválidas. Verifique seu email e senha.");
       return { error: error.message || 'Erro ao fazer login' };
     }
   };
 
   const signUp = async (email: string, password: string, name: string, role: AppRole) => {
     try {
+      // Pass the desired role and full name to the user metadata
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
-            first_name: name.split(' ')[0],
-            last_name: name.split(' ').slice(1).join(' '),
+            full_name: name, // Use full_name for the trigger to pick up
+            role: role, // Pass role to metadata
           },
         },
       });
 
       if (error) throw error;
 
-      // Create profile if user was created
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({
-            id: data.user.id,
-            name,
-            role,
-          });
-
-        if (profileError) throw profileError;
-
-        toast.success(`Conta criada com sucesso para ${name}! Verifique seu email para confirmar sua conta.`);
-      }
+      // The profile creation is now handled by the database trigger (handle_new_user)
+      // We rely on the trigger to insert the profile into the 'profiles' table.
+      
+      toast.success(`Conta criada com sucesso para ${name}! Verifique seu email para confirmar sua conta.`);
 
       return { error: null };
     } catch (error: any) {
       console.error('Sign up error:', error);
-      toast.error(error.message || "Erro ao criar conta.");
+      toast.error(error.message || "Erro ao criar conta. O email pode já estar em uso ou a senha é muito fraca.");
       return { error: error.message || 'Erro ao criar conta' };
     }
   };
