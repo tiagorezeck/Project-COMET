@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useProfiles, Profile } from '@/integrations/supabase/hooks/profiles';
-import { Task, Area, Criticality, TaskStatus } from '@/types/project';
+import { Task, Area, Criticality, TaskStatus, Subtask } from '@/types/project';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { TaskForm } from '../forms/TaskForm'; // Import TaskForm
+import { TaskForm } from '../forms/TaskForm';
+import { useUpdateSubtaskCompletion } from '@/integrations/supabase/mutations/subtasks'; // Import mutation hook
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
   urgent: { label: 'Urgente', class: 'criticality-urgent' },
@@ -123,6 +124,11 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
   const criticality = criticalityConfig[task.criticality] || criticalityConfig.normal;
   const status = statusConfig[task.status] || statusConfig.pending;
   const completedSubtasks = task.subtasks.filter(s => s.completed).length;
+  const updateSubtask = useUpdateSubtaskCompletion();
+
+  const handleSubtaskToggle = (subtask: Subtask, checked: boolean) => {
+    updateSubtask.mutate({ id: subtask.id, completed: checked });
+  };
 
   return (
     <div 
@@ -204,6 +210,7 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
             <div key={subtask.id} className="flex items-center gap-3">
               <Checkbox 
                 checked={subtask.completed}
+                onCheckedChange={(checked) => handleSubtaskToggle(subtask, !!checked)}
                 className="border-muted-foreground data-[state=checked]:bg-success data-[state=checked]:border-success"
               />
               <span className={cn(
