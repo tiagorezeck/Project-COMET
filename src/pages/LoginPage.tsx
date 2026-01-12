@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Rocket, Users, Shield, BarChart3, Target, TrendingUp, Mail, Lock, User, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { z } from "zod";
+import { toast } from "sonner"; // Importação corrigida
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
