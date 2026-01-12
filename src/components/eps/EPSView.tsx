@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { AreaForm } from '../forms/AreaForm'; // Import AreaForm
+import { TaskForm } from '../forms/TaskForm'; // Import TaskForm
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
   urgent: { label: 'Urgente', class: 'criticality-urgent' },
@@ -38,9 +38,10 @@ interface AreaRowProps {
   area: Area;
   index: number;
   profilesMap: Map<string, Profile>;
+  onAddTask: (areaId: string, areaName: string) => void;
 }
 
-function AreaRow({ area, index, profilesMap }: AreaRowProps) {
+function AreaRow({ area, index, profilesMap, onAddTask }: AreaRowProps) {
   const [expanded, setExpanded] = useState(true);
   const [taskExpanded, setTaskExpanded] = useState<Record<string, boolean>>({});
 
@@ -72,7 +73,15 @@ function AreaRow({ area, index, profilesMap }: AreaRowProps) {
           {area.tasks.length} tarefas
         </Badge>
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100 text-primary">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="opacity-0 group-hover:opacity-100 text-primary"
+            onClick={(e) => {
+              e.stopPropagation(); // Prevent collapsing the area
+              onAddTask(area.id, area.name);
+            }}
+          >
             <Plus size={14} className="mr-1" />
             Tarefa
           </Button>
@@ -223,7 +232,14 @@ interface EPSViewProps {
 export function EPSView({ areas, projectId }: EPSViewProps) {
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
   const profilesMap = new Map(profiles?.map(p => [p.id, p]));
-  const [isAreaFormOpen, setIsAreaFormOpen] = useState(false);
+  
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [currentArea, setCurrentArea] = useState<{ id: string, name: string } | null>(null);
+
+  const handleAddTask = (areaId: string, areaName: string) => {
+    setCurrentArea({ id: areaId, name: areaName });
+    setIsTaskFormOpen(true);
+  };
 
   if (isLoadingProfiles) {
     return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
@@ -232,20 +248,26 @@ export function EPSView({ areas, projectId }: EPSViewProps) {
   return (
     <div className="space-y-4">
       {areas.map((area, index) => (
-        <AreaRow key={area.id} area={area} index={index} profilesMap={profilesMap} />
+        <AreaRow 
+          key={area.id} 
+          area={area} 
+          index={index} 
+          profilesMap={profilesMap} 
+          onAddTask={handleAddTask}
+        />
       ))}
       
-      <Button 
-        variant="outline" 
-        className="w-full border-dashed border-border hover:border-primary hover:bg-primary/5"
-        onClick={() => setIsAreaFormOpen(true)}
-      >
-        <Plus size={18} className="mr-2" />
-        Adicionar Área
-      </Button>
+      {/* Placeholder for Add Area button (actual button is in EPSPage) */}
+      <div className="h-12" /> 
       
-      {/* Area form is now managed by EPSPage, but keeping this button for consistency if needed */}
-      {/* <AreaForm open={isAreaFormOpen} onOpenChange={setIsAreaFormOpen} projectId={projectId} /> */}
+      {currentArea && (
+        <TaskForm 
+          open={isTaskFormOpen} 
+          onOpenChange={setIsTaskFormOpen} 
+          areaId={currentArea.id} 
+          areaName={currentArea.name}
+        />
+      )}
     </div>
   );
 }
