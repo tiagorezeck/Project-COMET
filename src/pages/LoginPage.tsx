@@ -366,7 +366,7 @@ export default function LoginPage() {
                         </SelectTrigger>
                         <SelectContent className="bg-card border-border">
                           {isLoadingCompanies ? (
-                            <SelectItem value="" disabled>Carregando...</SelectItem>
+                            <SelectItem value="loading-companies" disabled>Carregando...</SelectItem>
                           ) : (
                             companies?.map(company => (
                               <SelectItem key={company.id} value={company.id}>
@@ -377,8 +377,8 @@ export default function LoginPage() {
                               </SelectItem>
                             ))
                           )}
-                          {companies?.length === 0 && (
-                            <SelectItem value="" disabled>Nenhuma empresa cadastrada</SelectItem>
+                          {companies?.length === 0 && !isLoadingCompanies && (
+                            <SelectItem value="no-companies-found" disabled>Nenhuma empresa cadastrada</SelectItem>
                           )}
                         </SelectContent>
                       </Select>
