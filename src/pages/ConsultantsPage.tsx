@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Header } from '@/components/layout/Header';
 import { useProfiles } from '@/integrations/supabase/hooks/profiles';
-import { Loader2, AlertTriangle, User, Mail, TrendingUp } from 'lucide-react';
+import { Loader2, AlertTriangle, Mail, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { ClientForm } from '@/components/forms/ClientForm'; // Reusing the form for all user types
 
 export default function ConsultantsPage() {
   const { data: profiles, isLoading, error } = useProfiles();
+  const [isUserFormOpen, setIsUserFormOpen] = useState(false);
   
   const consultantProfiles = profiles?.filter(p => p.role === 'consultant' || p.role === 'admin') || [];
 
@@ -45,6 +48,9 @@ export default function ConsultantsPage() {
         subtitle="Gerencie os perfis de consultores e administradores."
         showProjectSelector={false}
         showSearch={true}
+        showAddButton
+        addButtonLabel="Novo Usuário"
+        onAddClick={() => setIsUserFormOpen(true)}
       />
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -83,6 +89,11 @@ export default function ConsultantsPage() {
           ))
         )}
       </div>
+      
+      <ClientForm 
+        open={isUserFormOpen} 
+        onOpenChange={setIsUserFormOpen} 
+      />
     </MainLayout>
   );
 }

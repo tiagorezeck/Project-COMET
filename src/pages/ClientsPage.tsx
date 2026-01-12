@@ -1,13 +1,17 @@
+import { useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Header } from '@/components/layout/Header';
 import { useProfiles } from '@/integrations/supabase/hooks/profiles';
-import { Loader2, AlertTriangle, User, Mail, Briefcase } from 'lucide-react';
+import { Loader2, AlertTriangle, Mail, Briefcase, Plus } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ClientForm } from '@/components/forms/ClientForm'; // Import ClientForm
 
 export default function ClientsPage() {
   const { data: profiles, isLoading, error } = useProfiles();
+  const [isClientFormOpen, setIsClientFormOpen] = useState(false);
   
   const clientProfiles = profiles?.filter(p => p.role === 'client') || [];
 
@@ -45,12 +49,15 @@ export default function ClientsPage() {
         subtitle="Gerencie os perfis de clientes e suas informações de contato."
         showProjectSelector={false}
         showSearch={true}
+        showAddButton
+        addButtonLabel="Novo Cliente"
+        onAddClick={() => setIsClientFormOpen(true)}
       />
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {clientProfiles.length === 0 ? (
           <div className="lg:col-span-3 text-center py-12 text-muted-foreground">
-            Nenhum cliente cadastrado. Clientes podem se cadastrar na página de login.
+            Nenhum cliente cadastrado. Clique em "Novo Cliente" para adicionar um.
           </div>
         ) : (
           clientProfiles.map(client => (
@@ -83,6 +90,11 @@ export default function ClientsPage() {
           ))
         )}
       </div>
+      
+      <ClientForm 
+        open={isClientFormOpen} 
+        onOpenChange={setIsClientFormOpen} 
+      />
     </MainLayout>
   );
 }
