@@ -1,16 +1,20 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { mockDashboardStats } from '@/data/mockData';
+import { DashboardStats } from '@/types/project';
 
-const data = [
-  { name: 'Concluídas', value: mockDashboardStats.completed, color: 'hsl(199, 89%, 48%)' },
-  { name: 'Em Execução', value: mockDashboardStats.executing, color: 'hsl(142, 76%, 36%)' },
-  { name: 'Pendentes', value: mockDashboardStats.pending, color: 'hsl(280, 85%, 65%)' },
-  { name: 'Atrasadas', value: mockDashboardStats.delayed, color: 'hsl(38, 92%, 50%)' },
-  { name: 'Stand By', value: mockDashboardStats.standby, color: 'hsl(215, 20%, 45%)' },
-  { name: 'Canceladas', value: mockDashboardStats.cancelled, color: 'hsl(0, 84%, 60%)' },
-];
+interface ProgressChartProps {
+  stats: DashboardStats;
+}
 
-export function ProgressChart() {
+export function ProgressChart({ stats }: ProgressChartProps) {
+  const data = [
+    { name: 'Concluídas', value: stats.completed, color: 'hsl(199, 89%, 48%)' },
+    { name: 'Em Execução', value: stats.executing, color: 'hsl(142, 76% 36%)' },
+    { name: 'Pendentes', value: stats.pending, color: 'hsl(280, 85% 65%)' },
+    { name: 'Atrasadas', value: stats.delayed, color: 'hsl(38, 92% 50%)' },
+    { name: 'Stand By', value: stats.standby, color: 'hsl(215, 20% 45%)' },
+    { name: 'Canceladas', value: stats.cancelled + stats.failed, color: 'hsl(0, 84% 60%)' },
+  ].filter(item => item.value > 0); // Filter out zero values for cleaner chart
+
   return (
     <div className="glass-card p-6 animate-fade-in-up">
       <h3 className="font-display font-semibold text-foreground mb-4">
@@ -47,7 +51,7 @@ export function ProgressChart() {
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
               <p className="text-2xl font-display font-bold text-foreground">
-                {mockDashboardStats.progress}%
+                {stats.progress}%
               </p>
               <p className="text-xs text-muted-foreground">Progresso</p>
             </div>

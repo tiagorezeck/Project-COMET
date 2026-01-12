@@ -1,9 +1,45 @@
-import { mockProjects, mockClients } from '@/data/mockData';
+import { useProjects } from '@/integrations/supabase/hooks/projects';
+import { useProfiles } from '@/integrations/supabase/hooks/profiles';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Users } from 'lucide-react';
+import { Calendar, Users, Loader2 } from 'lucide-react';
+import { Project } from '@/types/project';
+
+// Helper function to find client/consultant info (using profiles for now)
+const getClientInfo = (projectId: string, projects: Project[], profiles: any[]) => {
+  const project = projects.find(p => p.id === projectId);
+  if (!project) return { name: 'N/A', consultantCount: 0, logo: 'https://api.dicebear.com/7.x/shapes/svg?seed=Default' };
+  
+  // Assuming client_id is a user ID
+  const clientProfile = profiles.find(p => p.id === project.clientId);
+  
+  // Placeholder for consultant count until project_members hook is implemented
+  const consultantCount = 1; 
+  
+  return {
+    name: clientProfile?.name || 'Cliente Desconhecido',
+    consultantCount: consultantCount,
+    logo: clientProfile?.avatar || 'https://api.dicebear.com/7.x/shapes/svg?seed=Default',
+  };
+};
 
 export function ProjectsOverview() {
+  const { data: projects, isLoading: isLoadingProjects } = useProjects();
+  const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  
+  const activeProjects = projects || [];
+  const allProfiles = profiles || [];
+
+  if (isLoadingProjects || isLoadingProfiles) {
+    return (
+      <div className="glass-card p-6 animate-fade-in-up">
+        <div className="h-48 flex items-center justify-center text-muted-foreground">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="glass-card p-6 animate-fade-in-up">
       <div className="flex items-center justify-between mb-4">
@@ -11,13 +47,13 @@ export function ProjectsOverview() {
           Visão de Projetos
         </h3>
         <Badge variant="secondary" className="text-xs">
-          {mockProjects.length} projetos ativos
+          {activeProjects.length} projetos ativos
         </Badge>
       </div>
       
       <div className="space-y-4">
-        {mockProjects.map((project) => {
-          const client = mockClients.find(c => c.id === project.clientId);
+        {activeProjects.slice(0, 3).map((project) => { // Limiting to 3 for overview
+          const clientInfo = getClientInfo(project.id, activeProjects, allProfiles);
           
           return (
             <div 
@@ -28,8 +64,8 @@ export function ProjectsOverview() {
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
                     <img 
-                      src={client?.logo} 
-                      alt={client?.name}
+                      src={clientInfo.logo} 
+                      alt={clientInfo.name}
                       className="w-6 h-6 rounded"
                     />
                   </div>
@@ -37,14 +73,14 @@ export function ProjectsOverview() {
                     <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">
                       {project.name}
                     </h4>
-                    <p className="text-xs text-muted-foreground">{client?.name}</p>
+                    <p className="text-xs text-muted-foreground">{clientInfo.name}</p>
                   </div>
                 </div>
                 <Badge 
                   variant="outline" 
-                  className="text-xs status-executing border"
+                  className={`text-xs status-${project.status} border`}
                 >
-                  Em Execução
+                  {project.status === 'executing' ? 'Em Execução' : project.status}
                 </Badge>
               </div>
               
@@ -68,12 +104,15 @@ export function ProjectsOverview() {
                 </div>
                 <div className="flex items-center gap-1">
                   <Users size={12} />
-                  <span>{client?.consultantIds.length} consultores</span>
+                  <span>{clientInfo.consultantCount} consultores</span>
                 </div>
               </div>
             </div>
           );
         })}
+        {activeProjects.length === 0 && (
+          <p className="text-center text-muted-foreground py-4">Nenhum projeto ativo encontrado.</p>
+        )}
       </div>
     </div>
   );

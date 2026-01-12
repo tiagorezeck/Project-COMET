@@ -1,0 +1,57 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { User, UserRole, ProductivityMetrics } from "@/types/project";
+
+// Type definition for fetched profile data (simplified for hooks)
+export type Profile = Pick<User, 'id' | 'name' | 'role' | 'email' | 'position'> & { avatar?: string };
+
+const fetchProfiles = async (): Promise<Profile[]> => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, name, role')
+    .order('name', { ascending: true });
+
+  if (error) throw new Error(error.message);
+
+  // Note: We generate a mock avatar URL based on the name for display purposes
+  return data.map(p => ({
+    id: p.id,
+    name: p.name || 'Usuário Desconhecido',
+    role: p.role as UserRole,
+    email: '', 
+    position: p.role === 'admin' ? 'Administrador' : p.role === 'consultant' ? 'Consultor' : 'Cliente',
+    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`,
+  }));
+};
+
+export const useProfiles = () => {
+  return useQuery<Profile[]>({
+    queryKey: ['profiles'],
+    queryFn: fetchProfiles,
+  });
+};
+
+// Hook to fetch productivity metrics (used in Ranking/Dashboard)
+export const useProductivityMetrics = () => {
+  return useQuery<ProductivityMetrics[]>({
+    queryKey: ['productivityMetrics'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('productivity_metrics')
+        .select('*')
+        .order('weighted_score', { ascending: false });
+
+      if (error) throw new Error(error.message);
+      
+      // Map snake_case fields to camelCase
+      return data.map(m => ({
+        userId: m.user_id,
+        tasksCompleted: m.tasks_completed,
+        tasksOnTime: m.tasks_on_time,
+        tasksDelayed: m.tasks_delayed,
+        timeSaved: m.time_saved_percentage,
+        weightedScore: m.weighted_score,
+      })) as ProductivityMetrics[];
+    },
+  });
+};

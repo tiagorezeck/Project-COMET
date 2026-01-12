@@ -1,22 +1,32 @@
 import { useState } from 'react';
-import { mockKanbanColumns, mockTasks, mockUsers } from '@/data/mockData';
+import { useProfiles, Profile } from '@/integrations/supabase/hooks/profiles';
 import { Task, KanbanColumn } from '@/types/project';
 import { KanbanCard } from './KanbanCard';
-import { Plus, MoreHorizontal, GripVertical } from 'lucide-react';
+import { Plus, MoreHorizontal, GripVertical, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { mockKanbanColumns } from '@/data/mockData'; // Keep mock columns for UI structure
 
-export function KanbanBoard() {
+interface KanbanBoardProps {
+  tasks: Task[];
+}
+
+export function KanbanBoard({ tasks }: KanbanBoardProps) {
   const [columns] = useState<KanbanColumn[]>(mockKanbanColumns);
+  const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  const profilesMap = new Map(profiles?.map(p => [p.id, p]));
   
   const getTasksByColumn = (columnId: string): Task[] => {
-    return mockTasks.filter(task => task.kanbanColumn === columnId);
+    return tasks.filter(task => task.kanbanColumn === columnId).sort((a, b) => a.order - b.order);
   };
+
+  if (isLoadingProfiles) {
+    return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  }
 
   return (
     <div className="flex gap-4 overflow-x-auto pb-4">
       {columns.map((column, index) => {
-        const tasks = getTasksByColumn(column.id);
+        const columnTasks = getTasksByColumn(column.id);
         
         return (
           <div 
@@ -34,7 +44,7 @@ export function KanbanBoard() {
                 />
                 <h3 className="font-medium text-foreground">{column.title}</h3>
                 <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                  {tasks.length}
+                  {columnTasks.length}
                 </span>
               </div>
               <div className="flex items-center gap-1">
@@ -49,17 +59,17 @@ export function KanbanBoard() {
             
             {/* Column Content */}
             <div className="flex-1 p-3 space-y-3 overflow-y-auto">
-              {tasks.map((task, taskIndex) => (
+              {columnTasks.map((task, taskIndex) => (
                 <div 
                   key={task.id}
                   className="animate-scale-in"
                   style={{ animationDelay: `${(index * 100) + (taskIndex * 50)}ms` }}
                 >
-                  <KanbanCard task={task} />
+                  <KanbanCard task={task} profilesMap={profilesMap} />
                 </div>
               ))}
               
-              {tasks.length === 0 && (
+              {columnTasks.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                   <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
                     <Plus size={20} className="text-muted-foreground" />

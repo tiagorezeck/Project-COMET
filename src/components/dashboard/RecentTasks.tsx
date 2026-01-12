@@ -1,8 +1,9 @@
-import { mockTasks, mockUsers } from '@/data/mockData';
+import { useAllTasks } from '@/integrations/supabase/hooks/tasks';
+import { useProfiles } from '@/integrations/supabase/hooks/profiles';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Clock, AlertTriangle, CheckCircle2, Pause, XCircle } from 'lucide-react';
+import { Clock, AlertTriangle, CheckCircle2, Pause, XCircle, Loader2 } from 'lucide-react';
 import { TaskStatus, Criticality } from '@/types/project';
 
 const statusConfig: Record<TaskStatus, { label: string; icon: React.ElementType; class: string }> = {
@@ -23,7 +24,21 @@ const criticalityConfig: Record<Criticality, { label: string; class: string }> =
 };
 
 export function RecentTasks() {
-  const recentTasks = mockTasks.slice(0, 5);
+  const { data: allTasks, isLoading: isLoadingTasks } = useAllTasks();
+  const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  
+  const recentTasks = (allTasks || []).slice(0, 5);
+  const profilesMap = new Map(profiles?.map(p => [p.id, p]));
+
+  if (isLoadingTasks || isLoadingProfiles) {
+    return (
+      <div className="glass-card p-6 animate-fade-in-up">
+        <div className="h-48 flex items-center justify-center text-muted-foreground">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="glass-card p-6 animate-fade-in-up">
@@ -36,9 +51,9 @@ export function RecentTasks() {
       
       <div className="space-y-3">
         {recentTasks.map((task) => {
-          const leader = mockUsers.find(u => u.id === task.leaderId);
-          const status = statusConfig[task.status];
-          const criticality = criticalityConfig[task.criticality];
+          const leader = profilesMap.get(task.leaderId);
+          const status = statusConfig[task.status] || statusConfig.pending;
+          const criticality = criticalityConfig[task.criticality] || criticalityConfig.normal;
           const StatusIcon = status.icon;
 
           return (
@@ -93,6 +108,9 @@ export function RecentTasks() {
             </div>
           );
         })}
+        {recentTasks.length === 0 && (
+          <p className="text-center text-muted-foreground py-4">Nenhuma tarefa recente encontrada.</p>
+        )}
       </div>
     </div>
   );

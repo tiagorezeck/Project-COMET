@@ -1,8 +1,9 @@
-import { mockProductivityMetrics, mockUsers } from '@/data/mockData';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Trophy, TrendingUp, Clock, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Trophy, TrendingUp, Clock, CheckCircle2 } from 'lucide-react';
+import { ProductivityMetrics } from '@/types/project';
+import { Profile } from '@/integrations/supabase/hooks/profiles';
 
 const getProductivityLevel = (timeSaved: number) => {
   if (timeSaved >= 30) return { label: 'Ótimo', class: 'bg-success/20 text-success' };
@@ -17,8 +18,19 @@ const getRankBadge = (rank: number) => {
   return null;
 };
 
-export function RankingTable() {
-  const sortedMetrics = [...mockProductivityMetrics].sort((a, b) => b.weightedScore - a.weightedScore);
+interface RankingTableProps {
+  metrics: ProductivityMetrics[];
+  profilesMap: Map<string, Profile>;
+}
+
+export function RankingTable({ metrics, profilesMap }: RankingTableProps) {
+  if (metrics.length === 0) {
+    return (
+      <div className="glass-card p-6 text-center text-muted-foreground">
+        Nenhuma métrica de produtividade encontrada para o período.
+      </div>
+    );
+  }
 
   return (
     <div className="glass-card overflow-hidden animate-fade-in-up">
@@ -34,12 +46,17 @@ export function RankingTable() {
 
       {/* Rows */}
       <div className="divide-y divide-border/50">
-        {sortedMetrics.map((metric, index) => {
-          const user = mockUsers.find(u => u.id === metric.userId);
+        {metrics.map((metric, index) => {
+          const user = profilesMap.get(metric.userId);
           const rank = index + 1;
           const rankBadge = getRankBadge(rank);
           const productivity = getProductivityLevel(metric.timeSaved);
-          const onTimePercentage = Math.round((metric.tasksOnTime / metric.tasksCompleted) * 100);
+          
+          const tasksCompleted = metric.tasksCompleted || 0;
+          const tasksOnTime = metric.tasksOnTime || 0;
+          const tasksDelayed = metric.tasksDelayed || 0;
+          
+          const onTimePercentage = tasksCompleted > 0 ? Math.round((tasksOnTime / tasksCompleted) * 100) : 0;
 
           return (
             <div 
@@ -72,8 +89,8 @@ export function RankingTable() {
                   </AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-medium text-foreground">{user?.name}</p>
-                  <p className="text-xs text-muted-foreground">{user?.position}</p>
+                  <p className="font-medium text-foreground">{user?.name || 'Desconhecido'}</p>
+                  <p className="text-xs text-muted-foreground">{user?.position || 'N/A'}</p>
                 </div>
               </div>
 
@@ -81,11 +98,11 @@ export function RankingTable() {
               <div className="col-span-2 text-center">
                 <div className="flex items-center justify-center gap-2">
                   <CheckCircle2 size={16} className="text-success" />
-                  <span className="text-lg font-semibold text-foreground">{metric.tasksCompleted}</span>
+                  <span className="text-lg font-semibold text-foreground">{tasksCompleted}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {metric.tasksDelayed > 0 && (
-                    <span className="text-warning">{metric.tasksDelayed} atrasadas</span>
+                  {tasksDelayed > 0 && (
+                    <span className="text-warning">{tasksDelayed} atrasadas</span>
                   )}
                 </p>
               </div>
@@ -96,7 +113,7 @@ export function RankingTable() {
                   <Clock size={16} className="text-info" />
                   <span className="text-lg font-semibold text-foreground">{onTimePercentage}%</span>
                 </div>
-                <p className="text-xs text-muted-foreground">{metric.tasksOnTime} de {metric.tasksCompleted}</p>
+                <p className="text-xs text-muted-foreground">{tasksOnTime} de {tasksCompleted}</p>
               </div>
 
               {/* Time Saved */}

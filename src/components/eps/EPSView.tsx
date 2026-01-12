@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { mockAreas, mockUsers } from '@/data/mockData';
+import { useProfiles, Profile } from '@/integrations/supabase/hooks/profiles';
 import { Task, Area, Criticality, TaskStatus } from '@/types/project';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -10,12 +10,8 @@ import {
   Plus,
   GripVertical,
   Calendar,
-  Users,
-  CheckSquare,
-  AlertTriangle,
-  Clock,
-  Pause,
-  MoreHorizontal
+  MoreHorizontal,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,9 +36,10 @@ const statusConfig: Record<TaskStatus, { label: string; class: string }> = {
 interface AreaRowProps {
   area: Area;
   index: number;
+  profilesMap: Map<string, Profile>;
 }
 
-function AreaRow({ area, index }: AreaRowProps) {
+function AreaRow({ area, index, profilesMap }: AreaRowProps) {
   const [expanded, setExpanded] = useState(true);
   const [taskExpanded, setTaskExpanded] = useState<Record<string, boolean>>({});
 
@@ -94,6 +91,7 @@ function AreaRow({ area, index }: AreaRowProps) {
               expanded={taskExpanded[task.id]} 
               onToggle={() => toggleTask(task.id)}
               index={taskIndex}
+              profilesMap={profilesMap}
             />
           ))}
         </div>
@@ -107,12 +105,13 @@ interface TaskRowProps {
   expanded: boolean;
   onToggle: () => void;
   index: number;
+  profilesMap: Map<string, Profile>;
 }
 
-function TaskRow({ task, expanded, onToggle, index }: TaskRowProps) {
-  const leader = mockUsers.find(u => u.id === task.leaderId);
-  const criticality = criticalityConfig[task.criticality];
-  const status = statusConfig[task.status];
+function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps) {
+  const leader = profilesMap.get(task.leaderId);
+  const criticality = criticalityConfig[task.criticality] || criticalityConfig.normal;
+  const status = statusConfig[task.status] || statusConfig.pending;
   const completedSubtasks = task.subtasks.filter(s => s.completed).length;
 
   return (
@@ -161,7 +160,7 @@ function TaskRow({ task, expanded, onToggle, index }: TaskRowProps) {
         
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Calendar size={14} />
-          <span>{new Date(task.endDate).toLocaleDateString('pt-BR')}</span>
+          <span>{task.endDate ? new Date(task.endDate).toLocaleDateString('pt-BR') : 'N/A'}</span>
         </div>
         
         <Avatar className="h-7 w-7">
@@ -215,11 +214,22 @@ function TaskRow({ task, expanded, onToggle, index }: TaskRowProps) {
   );
 }
 
-export function EPSView() {
+interface EPSViewProps {
+  areas: Area[];
+}
+
+export function EPSView({ areas }: EPSViewProps) {
+  const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  const profilesMap = new Map(profiles?.map(p => [p.id, p]));
+
+  if (isLoadingProfiles) {
+    return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  }
+
   return (
     <div className="space-y-4">
-      {mockAreas.map((area, index) => (
-        <AreaRow key={area.id} area={area} index={index} />
+      {areas.map((area, index) => (
+        <AreaRow key={area.id} area={area} index={index} profilesMap={profilesMap} />
       ))}
       
       <Button 

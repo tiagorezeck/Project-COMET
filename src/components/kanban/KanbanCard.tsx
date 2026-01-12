@@ -1,8 +1,8 @@
 import { Task, Criticality, TaskStatus } from '@/types/project';
-import { mockUsers } from '@/data/mockData';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { Profile } from '@/integrations/supabase/hooks/profiles';
 import { 
   Calendar, 
   MessageSquare, 
@@ -15,6 +15,7 @@ import {
 
 interface KanbanCardProps {
   task: Task;
+  profilesMap: Map<string, Profile>;
 }
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
@@ -34,13 +35,12 @@ const statusIcons: Record<TaskStatus, React.ElementType> = {
   failed: AlertTriangle,
 };
 
-export function KanbanCard({ task }: KanbanCardProps) {
-  const leader = mockUsers.find(u => u.id === task.leaderId);
-  const teamMembers = task.teamIds.map(id => mockUsers.find(u => u.id === id)).filter(Boolean);
-  const criticality = criticalityConfig[task.criticality];
+export function KanbanCard({ task, profilesMap }: KanbanCardProps) {
+  const leader = profilesMap.get(task.leaderId);
+  const teamMembers = task.teamIds.map(id => profilesMap.get(id)).filter(Boolean);
+  const criticality = criticalityConfig[task.criticality] || criticalityConfig.normal;
   const completedSubtasks = task.subtasks.filter(s => s.completed).length;
   const totalSubtasks = task.subtasks.length;
-  const StatusIcon = statusIcons[task.status];
 
   return (
     <div className="task-card group">
@@ -103,12 +103,14 @@ export function KanbanCard({ task }: KanbanCardProps) {
       <div className="flex items-center justify-between pt-3 border-t border-border/50">
         {/* Team Avatars */}
         <div className="flex items-center">
-          <Avatar className="h-7 w-7 border-2 border-card">
-            <AvatarImage src={leader?.avatar} alt={leader?.name} />
-            <AvatarFallback className="text-xs bg-primary/20 text-primary">
-              {leader?.name.split(' ').map(n => n[0]).join('')}
-            </AvatarFallback>
-          </Avatar>
+          {leader && (
+            <Avatar className="h-7 w-7 border-2 border-card">
+              <AvatarImage src={leader.avatar} alt={leader.name} />
+              <AvatarFallback className="text-xs bg-primary/20 text-primary">
+                {leader.name.split(' ').map(n => n[0]).join('')}
+              </AvatarFallback>
+            </Avatar>
+          )}
           {teamMembers.slice(0, 2).map((member, index) => (
             <Avatar 
               key={member?.id} 
@@ -131,11 +133,11 @@ export function KanbanCard({ task }: KanbanCardProps) {
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Calendar size={12} />
-            <span>{new Date(task.endDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span>
+            <span>{task.endDate ? new Date(task.endDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : 'N/A'}</span>
           </div>
           <div className="flex items-center gap-1">
             <MessageSquare size={12} />
-            <span>3</span>
+            <span>0</span> {/* Placeholder for chat messages count */}
           </div>
         </div>
       </div>

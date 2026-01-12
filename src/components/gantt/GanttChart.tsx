@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { mockTasks, mockAreas, mockUsers } from '@/data/mockData';
-import { Task, TaskStatus } from '@/types/project';
+import { useProfiles } from '@/integrations/supabase/hooks/profiles';
+import { Task, TaskStatus, Area } from '@/types/project';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const statusColors: Record<TaskStatus, string> = {
@@ -16,7 +16,7 @@ const statusColors: Record<TaskStatus, string> = {
   pending: 'bg-status-pending',
 };
 
-// Generate dates for the timeline
+// Generate dates for the timeline (using a fixed range for simplicity, ideally dynamic based on project dates)
 const generateDates = (startDate: Date, days: number) => {
   const dates = [];
   for (let i = 0; i < days; i++) {
@@ -27,15 +27,27 @@ const generateDates = (startDate: Date, days: number) => {
   return dates;
 };
 
-export function GanttChart() {
-  const [viewStart] = useState(new Date('2026-01-01'));
+interface GanttChartProps {
+  areas: Area[];
+  tasks: Task[];
+}
+
+export function GanttChart({ areas, tasks }: GanttChartProps) {
+  const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  const profilesMap = new Map(profiles?.map(p => [p.id, p]));
+
+  // Determine the date range dynamically based on tasks, or use a fixed window
+  const [viewStart] = useState(new Date('2026-01-01')); // Placeholder start date
   const days = 60;
-  const dates = generateDates(viewStart, days);
   const cellWidth = 40;
+  
+  const dates = generateDates(viewStart, days);
 
   const getTaskPosition = (task: Task) => {
     const start = new Date(task.startDate);
     const end = new Date(task.endDate);
+    
+    // Calculate difference in days from viewStart
     const startDiff = Math.floor((start.getTime() - viewStart.getTime()) / (1000 * 60 * 60 * 24));
     const duration = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
     
@@ -48,6 +60,10 @@ export function GanttChart() {
   const weeks = [];
   for (let i = 0; i < dates.length; i += 7) {
     weeks.push(dates.slice(i, i + 7));
+  }
+  
+  if (isLoadingProfiles) {
+    return <div className="glass-card p-6 flex items-center justify-center h-96"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
 
   return (
@@ -85,7 +101,7 @@ export function GanttChart() {
           
           {/* Tasks */}
           <div className="divide-y divide-border/50">
-            {mockAreas.map((area) => (
+            {areas.map((area) => (
               <div key={area.id}>
                 {/* Area Header */}
                 <div className="h-10 flex items-center px-4 bg-muted/20">
@@ -94,7 +110,7 @@ export function GanttChart() {
                 
                 {/* Area Tasks */}
                 {area.tasks.map((task) => {
-                  const leader = mockUsers.find(u => u.id === task.leaderId);
+                  const leader = profilesMap.get(task.leaderId);
                   return (
                     <div 
                       key={task.id}
@@ -165,7 +181,7 @@ export function GanttChart() {
 
             {/* Task Bars */}
             <div className="relative">
-              {mockAreas.map((area) => (
+              {areas.map((area) => (
                 <div key={area.id}>
                   {/* Area Spacer */}
                   <div className="h-10" />
