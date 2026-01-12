@@ -16,7 +16,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TaskForm } from '../forms/TaskForm';
-import { useUpdateSubtaskCompletion } from '@/integrations/supabase/mutations/subtasks'; // Import mutation hook
+import { useUpdateSubtaskCompletion } from '@/integrations/supabase/mutations/subtasks';
+import { SubtaskFormInline } from '../forms/SubtaskFormInline'; // Import the new component
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
   urgent: { label: 'Urgente', class: 'criticality-urgent' },
@@ -125,6 +126,7 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
   const status = statusConfig[task.status] || statusConfig.pending;
   const completedSubtasks = task.subtasks.filter(s => s.completed).length;
   const updateSubtask = useUpdateSubtaskCompletion();
+  const [isAddingSubtask, setIsAddingSubtask] = useState(false);
 
   const handleSubtaskToggle = (subtask: Subtask, checked: boolean) => {
     updateSubtask.mutate({ id: subtask.id, completed: checked });
@@ -204,7 +206,7 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
       </div>
       
       {/* Subtasks */}
-      {expanded && task.subtasks.length > 0 && (
+      {expanded && (
         <div className="border-t border-border/50 bg-muted/20 p-4 pl-16 space-y-2">
           {task.subtasks.map((subtask) => (
             <div key={subtask.id} className="flex items-center gap-3">
@@ -221,10 +223,23 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
               </span>
             </div>
           ))}
-          <Button variant="ghost" size="sm" className="mt-2 text-muted-foreground hover:text-foreground">
-            <Plus size={14} className="mr-1" />
-            Adicionar subtarefa
-          </Button>
+          
+          {isAddingSubtask ? (
+            <SubtaskFormInline 
+              taskId={task.id} 
+              onCancel={() => setIsAddingSubtask(false)} 
+            />
+          ) : (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="mt-2 text-muted-foreground hover:text-foreground"
+              onClick={() => setIsAddingSubtask(true)}
+            >
+              <Plus size={14} className="mr-1" />
+              Adicionar subtarefa
+            </Button>
+          )}
         </div>
       )}
     </div>
