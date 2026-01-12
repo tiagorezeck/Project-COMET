@@ -80,3 +80,69 @@ export const useCreateTask = () => {
     },
   });
 };
+
+// --- Update Task Status/Kanban Mutation ---
+
+interface UpdateTaskStatus {
+  taskId: string;
+  kanbanColumn: string;
+  status: TaskStatus;
+  orderIndex: number;
+}
+
+const updateTaskStatus = async (updates: UpdateTaskStatus) => {
+  const { data, error } = await supabase
+    .from('tasks')
+    .update({
+      kanban_column: updates.kanbanColumn,
+      status: updates.status,
+      order_index: updates.orderIndex,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', updates.taskId)
+    .select()
+    .single();
+
+  if (error) throw new Error(error.message);
+  return data;
+};
+
+export const useUpdateTaskStatus = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateTaskStatus,
+    onMutate: async (newStatus) => {
+      // Optimistic update for Kanban view
+      await queryClient.cancelQueries({ queryKey: ['tasks'] });
+      
+      const previousTasks = queryClient.getQueryData<any[]>(['tasks']);
+      
+      if (previousTasks) {
+        queryClient.setQueryData(['tasks'], previousTasks.map(task => 
+          task.id === newStatus.taskId 
+            ? { 
+                ...task, 
+                kanban_column: newStatus.kanbanColumn, 
+                status: newStatus.status,
+                order_index: newStatus.orderIndex,
+              } 
+            : task
+        ));
+      }
+      
+      return { previousTasks };
+    },
+    onError: (err, newStatus, context) => {
+      // Rollback to the previous state on error
+      if (context?.previousTasks) {
+        queryClient.setQueryData(['tasks'], context.previousTasks);
+      }
+      toast.error("Erro ao mover tarefa", { description: err.message });
+    },
+    onSettled: () => {
+      // Ensure data is refetched after mutation completes
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] }); // Project progress might change
+    },
+  });
+};

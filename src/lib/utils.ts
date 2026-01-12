@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { Task, DashboardStats } from "@/types/project";
+import { Task, DashboardStats, TaskStatus } from "@/types/project";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -31,4 +31,19 @@ export function calculateDashboardStats(tasks: Task[]): DashboardStats {
   stats.progress = Math.round(totalProgress / tasks.length);
   
   return stats;
+}
+
+export function getStatusFromKanbanColumn(columnId: string): TaskStatus {
+  switch (columnId) {
+    case 'in-progress':
+      return 'executing';
+    case 'done':
+      return 'completed';
+    case 'review':
+      return 'standby';
+    case 'backlog':
+    case 'todo':
+    default:
+      return 'pending';
+  }
 }
