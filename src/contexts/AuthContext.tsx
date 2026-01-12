@@ -43,7 +43,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         // Get user profile
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('id, name, role')
+          .select('id, full_name, role') // FIX: Selecting full_name
           .eq('id', session.user.id)
           .single();
 
@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
             isAuthenticated: true,
             user: {
               id: profile.id,
-              name: profile.name,
+              name: profile.full_name, // FIX: Using full_name
               role: profile.role as AppRole,
               email: session.user.email || '',
             },
@@ -82,7 +82,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         // Get user profile
         supabase
           .from('profiles')
-          .select('id, name, role')
+          .select('id, full_name, role') // FIX: Selecting full_name
           .eq('id', session.user.id)
           .single()
           .then(({ data: profile, error }) => {
@@ -91,7 +91,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
                 isAuthenticated: true,
                 user: {
                   id: profile.id,
-                  name: profile.name,
+                  name: profile.full_name, // FIX: Using full_name
                   role: profile.role as AppRole,
                   email: session.user.email || '',
                 },
@@ -147,7 +147,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
       // Get user profile
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id, name, role')
+        .select('id, full_name, role') // FIX: Selecting full_name
         .eq('id', data.user.id)
         .single();
 
@@ -157,7 +157,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         isAuthenticated: true,
         user: {
           id: profile.id,
-          name: profile.name,
+          name: profile.full_name, // FIX: Using full_name
           role: profile.role as AppRole,
           email: data.user.email || '',
         },
@@ -222,9 +222,15 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     try {
       if (!state.user) throw new Error('No user logged in');
 
+      // Map local 'name' back to DB 'full_name' if present
+      const dbUpdates: Partial<{ full_name: string }> = {};
+      if (updates.name !== undefined) {
+        dbUpdates.full_name = updates.name;
+      }
+
       const { error } = await supabase
         .from('profiles')
-        .update(updates)
+        .update(dbUpdates)
         .eq('id', state.user.id);
 
       if (error) throw error;
@@ -239,7 +245,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
       return { error: null };
     } catch (error: any) {
       console.error('Profile update error:', error);
-      toast.error(error.message || "Erro ao atualizar perfil.");
+      toast.error(error.message || 'Erro ao atualizar perfil');
       return { error: error.message || 'Erro ao atualizar perfil' };
     }
   };
