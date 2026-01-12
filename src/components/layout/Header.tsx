@@ -8,7 +8,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
-import { mockProjects } from '@/data/mockData';
+import { useProjects } from '@/integrations/supabase/hooks/projects';
 
 interface HeaderProps {
   title: string;
@@ -18,6 +18,9 @@ interface HeaderProps {
   showAddButton?: boolean;
   addButtonLabel?: string;
   onAddClick?: () => void;
+  onProjectAddClick?: () => void; // New prop for project creation
+  currentProjectId?: string;
+  onProjectChange?: (projectId: string) => void;
 }
 
 export function Header({ 
@@ -27,8 +30,14 @@ export function Header({
   showSearch = true,
   showAddButton = false,
   addButtonLabel = 'Adicionar',
-  onAddClick
+  onAddClick,
+  onProjectAddClick,
+  currentProjectId,
+  onProjectChange
 }: HeaderProps) {
+  const { data: projects } = useProjects();
+  const activeProjects = projects || [];
+
   return (
     <header className="flex flex-col gap-4 pb-6 border-b border-border mb-6">
       <div className="flex items-start justify-between">
@@ -43,12 +52,16 @@ export function Header({
         
         <div className="flex items-center gap-3">
           {showProjectSelector && (
-            <Select defaultValue="p1">
+            <Select 
+              value={currentProjectId} 
+              onValueChange={onProjectChange}
+              defaultValue={activeProjects[0]?.id}
+            >
               <SelectTrigger className="w-64 bg-card border-border">
                 <SelectValue placeholder="Selecione um projeto" />
               </SelectTrigger>
               <SelectContent>
-                {mockProjects.map((project) => (
+                {activeProjects.map((project) => (
                   <SelectItem key={project.id} value={project.id}>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-primary" />
@@ -56,6 +69,17 @@ export function Header({
                     </div>
                   </SelectItem>
                 ))}
+                {onProjectAddClick && (
+                  <>
+                    <div className="h-px bg-border my-1" />
+                    <SelectItem value="new-project" onClick={onProjectAddClick}>
+                      <div className="flex items-center gap-2 text-primary">
+                        <Plus size={14} />
+                        Novo Projeto
+                      </div>
+                    </SelectItem>
+                  </>
+                )}
               </SelectContent>
             </Select>
           )}

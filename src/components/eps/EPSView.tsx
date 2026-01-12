@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { AreaForm } from '../forms/AreaForm'; // Import AreaForm
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
   urgent: { label: 'Urgente', class: 'criticality-urgent' },
@@ -216,11 +217,13 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
 
 interface EPSViewProps {
   areas: Area[];
+  projectId: string; // Added projectId
 }
 
-export function EPSView({ areas }: EPSViewProps) {
+export function EPSView({ areas, projectId }: EPSViewProps) {
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
   const profilesMap = new Map(profiles?.map(p => [p.id, p]));
+  const [isAreaFormOpen, setIsAreaFormOpen] = useState(false);
 
   if (isLoadingProfiles) {
     return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
@@ -235,10 +238,14 @@ export function EPSView({ areas }: EPSViewProps) {
       <Button 
         variant="outline" 
         className="w-full border-dashed border-border hover:border-primary hover:bg-primary/5"
+        onClick={() => setIsAreaFormOpen(true)}
       >
         <Plus size={18} className="mr-2" />
         Adicionar Área
       </Button>
+      
+      {/* Area form is now managed by EPSPage, but keeping this button for consistency if needed */}
+      {/* <AreaForm open={isAreaFormOpen} onOpenChange={setIsAreaFormOpen} projectId={projectId} /> */}
     </div>
   );
 }
