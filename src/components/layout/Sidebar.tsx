@@ -13,11 +13,12 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Bell
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { currentUser } from '@/data/mockData';
+import { useAuth } from '@/contexts/AuthContext';
+import { NotificationBell } from './NotificationBell';
 
 interface NavItem {
   icon: React.ElementType;
@@ -43,6 +44,9 @@ const adminNavItems: NavItem[] = [
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const { signOut, user } = useAuth(); // Use real user data if available
+  
+  const activeUser = user || currentUser; // Fallback to mock user if not fully loaded
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -118,7 +122,7 @@ export function Sidebar() {
           </Link>
         ))}
 
-        {currentUser.role === 'admin' && (
+        {activeUser.role === 'admin' && (
           <>
             <div className={cn("mt-6 mb-4", !collapsed && "px-2")}>
               {!collapsed && (
@@ -160,28 +164,28 @@ export function Sidebar() {
           collapsed && "justify-center"
         )}>
           <Avatar className="h-9 w-9 border-2 border-primary/30">
-            <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
+            <AvatarImage src={activeUser.avatar} alt={activeUser.name} />
             <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-              {currentUser.name.split(' ').map(n => n[0]).join('')}
+              {activeUser.name.split(' ').map(n => n[0]).join('')}
             </AvatarFallback>
           </Avatar>
           {!collapsed && (
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-foreground truncate">
-                {currentUser.name}
+                {activeUser.name}
               </p>
               <p className="text-xs text-muted-foreground capitalize">
-                {currentUser.role === 'admin' ? 'Administrador' : currentUser.role}
+                {activeUser.role === 'admin' ? 'Administrador' : activeUser.role}
               </p>
             </div>
           )}
           {!collapsed && (
             <div className="flex items-center gap-1">
-              <button className="p-2 rounded-lg hover:bg-background/50 transition-colors text-muted-foreground hover:text-foreground relative">
-                <Bell size={16} />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full" />
-              </button>
-              <button className="p-2 rounded-lg hover:bg-background/50 transition-colors text-muted-foreground hover:text-foreground">
+              <NotificationBell />
+              <button 
+                onClick={signOut}
+                className="p-2 rounded-lg hover:bg-background/50 transition-colors text-muted-foreground hover:text-foreground"
+              >
                 <LogOut size={16} />
               </button>
             </div>

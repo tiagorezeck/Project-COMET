@@ -4,9 +4,9 @@ import { User, Client, Project, Area, Task, KanbanColumn, ProductivityMetrics, D
 export const mockUsers: User[] = [
   {
     id: 'u1',
-    name: 'Carlos Silva',
-    email: 'carlos@comet.com',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Carlos',
+    name: 'Tiago Silva',
+    email: 'tiago@comet.com',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Tiago',
     role: 'admin',
     position: 'Administrador'
   },
