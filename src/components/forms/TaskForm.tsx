@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CalendarIcon, Loader2, Zap, User } from "lucide-react";
+import { CalendarIcon, Loader2, Zap, User, Folder } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Criticality } from "@/types/project";
 import { useCreateTask } from "@/integrations/supabase/mutations/tasks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAllAreas } from "@/integrations/supabase/hooks/areas"; // Import hook for areas
 
 const criticalityOptions: { value: Criticality, label: string }[] = [
   { value: 'urgent', label: 'Urgente' },
@@ -31,6 +32,7 @@ const taskSchema = z.object({
   criticality: z.enum(['urgent', 'high', 'normal', 'low'], { required_error: "A criticidade é obrigatória." }),
   startDate: z.date({ required_error: "Data de início é obrigatória." }),
   endDate: z.date({ required_error: "Data final é obrigatória." }),
+  areaId: z.string().uuid("A área é obrigatória."), // Make areaId mandatory in schema
   
   // 5W2H Fields
   what: z.string().optional(),
@@ -50,12 +52,14 @@ type TaskFormValues = z.infer<typeof taskSchema>;
 interface TaskFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  areaId: string;
-  areaName: string;
+  // areaId and areaName are now optional, used for pre-filling when coming from EPS
+  areaId?: string; 
+  areaName?: string;
 }
 
-export function TaskForm({ open, onOpenChange, areaId, areaName }: TaskFormProps) {
+export function TaskForm({ open, onOpenChange, areaId: defaultAreaId, areaName: defaultAreaName }: TaskFormProps) {
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
+  const { data: allAreas, isLoading: isLoadingAreas } = useAllAreas();
   const createTaskMutation = useCreateTask();
 
   const form = useForm<TaskFormValues>({
@@ -67,6 +71,7 @@ export function TaskForm({ open, onOpenChange, areaId, areaName }: TaskFormProps
       criticality: 'normal',
       startDate: undefined,
       endDate: undefined,
+      areaId: defaultAreaId || "", // Use defaultAreaId if provided
       what: "", why: "", where: "", when: "", who: "", how: "", howMuch: "",
     },
   });
@@ -76,7 +81,7 @@ export function TaskForm({ open, onOpenChange, areaId, areaName }: TaskFormProps
       ...values,
       startDate: format(values.startDate, 'yyyy-MM-dd'),
       endDate: format(values.endDate, 'yyyy-MM-dd'),
-      areaId: areaId,
+      areaId: values.areaId, // Use the selected/default areaId
     };
     
     await createTaskMutation.mutateAsync(formattedValues);
@@ -87,14 +92,17 @@ export function TaskForm({ open, onOpenChange, areaId, areaName }: TaskFormProps
     }
   };
   
-  // Filter profiles to include only consultants and admins as potential leaders
   const leaderProfiles = profiles?.filter(p => p.role === 'consultant' || p.role === 'admin') || [];
+  const areas = allAreas || [];
+  const isAreaSelectionRequired = !defaultAreaId;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] glass-card">
         <DialogHeader>
-          <DialogTitle className="font-display">Nova Tarefa em: {areaName}</DialogTitle>
+          <DialogTitle className="font-display">
+            {defaultAreaName ? `Nova Tarefa em: ${defaultAreaName}` : "Criar Nova Tarefa"}
+          </DialogTitle>
           <DialogDescription>
             Defina os detalhes e o responsável pela execução da tarefa.
           </DialogDescription>
@@ -109,6 +117,42 @@ export function TaskForm({ open, onOpenChange, areaId, areaName }: TaskFormProps
               </TabsList>
               
               <TabsContent value="basic" className="space-y-4 pt-4">
+                {isAreaSelectionRequired && (
+                  <FormField
+                    control={form.control}
+                    name="areaId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Área de Destino</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="bg-card-elevated border-border">
+                              <SelectValue placeholder="Selecione a área do projeto" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="bg-card border-border">
+                            {isLoadingAreas ? (
+                              <SelectItem value="loading" disabled>Carregando áreas...</SelectItem>
+                            ) : areas.length === 0 ? (
+                              <SelectItem value="no-areas" disabled>Nenhuma área encontrada</SelectItem>
+                            ) : (
+                              areas.map(area => (
+                                <SelectItem key={area.id} value={area.id}>
+                                  <div className="flex items-center gap-2">
+                                    <Folder size={14} className="text-muted-foreground" />
+                                    {area.name}
+                                  </div>
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                
                 <FormField
                   control={form.control}
                   name="title"
