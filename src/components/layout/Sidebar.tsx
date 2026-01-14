@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { currentUser } from '@/data/mockData';
 import { useAuth } from '@/contexts/AuthContext';
 import { NotificationBell } from './NotificationBell';
 
@@ -44,9 +43,17 @@ const adminNavItems: NavItem[] = [
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
-  const { signOut, user } = useAuth(); // Use real user data if available
+  const { signOut, user } = useAuth(); 
   
-  const activeUser = user || currentUser; // Fallback to mock user if not fully loaded
+  // Fallback for display purposes if user is null (e.g., after placeholder sign out)
+  const activeUser = user || { 
+    id: 'temp', 
+    name: 'Visitante', 
+    role: 'client', 
+    email: '', 
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Guest',
+    position: 'N/A'
+  }; 
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';

@@ -1,8 +1,7 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { UserRole } from '@/types/project';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 
 // Define the roles used in the application
 export type AppRole = UserRole;
@@ -27,225 +26,48 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider = ({ children }: { ReactNode }) => {
+// Mock user based on src/data/mockData.ts structure
+const MOCK_USER = {
+  id: 'u1',
+  name: 'Tiago Silva',
+  role: 'admin' as AppRole,
+  email: 'tiago@comet.com',
+};
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
+  
   const [state, setState] = useState<AuthState>({
-    isAuthenticated: false,
-    user: null,
-    loading: true,
+    isAuthenticated: true, // Default to authenticated for development
+    user: MOCK_USER,
+    loading: false,
   });
 
-  // Check active session on app start
-  useEffect(() => {
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        // Get user profile
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('id, full_name, role')
-          .eq('id', session.user.id)
-          .single();
-
-        if (profile && !error) {
-          setState({
-            isAuthenticated: true,
-            user: {
-              id: profile.id,
-              name: profile.full_name,
-              role: profile.role as AppRole,
-              email: session.user.email || '',
-            },
-            loading: false,
-          });
-        } else {
-          setState({
-            isAuthenticated: false,
-            user: null,
-            loading: false,
-          });
-        }
-      } else {
-        setState({
-          isAuthenticated: false,
-          user: null,
-          loading: false,
-        });
-      }
-    };
-
-    checkSession();
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        // Get user profile
-        supabase
-          .from('profiles')
-          .select('id, full_name, role')
-          .eq('id', session.user.id)
-          .single()
-          .then(({ data: profile, error }) => {
-            if (profile && !error) {
-              setState({
-                isAuthenticated: true,
-                user: {
-                  id: profile.id,
-                  name: profile.full_name,
-                  role: profile.role as AppRole,
-                  email: session.user.email || '',
-                },
-                loading: false,
-              });
-            } else {
-              setState({
-                isAuthenticated: false,
-                user: null,
-                loading: false,
-              });
-            }
-          });
-      } else {
-        setState({
-          isAuthenticated: false,
-          user: null,
-          loading: false,
-        });
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  // Handle navigation after auth state changes
-  useEffect(() => {
-    if (!state.loading) {
-      if (state.isAuthenticated && state.user) {
-        // Navigate to dashboard after successful login/session check
-        if (location.pathname === '/login') {
-          navigate('/', { replace: true });
-        }
-        toast.success(`Bem-vindo(a), ${state.user.name}!`);
-      } else if (!state.isAuthenticated && location.pathname !== '/login') {
-        // Redirect to login if not authenticated and not already on login page
-        navigate('/login', { replace: true });
-      }
-    }
-  }, [state.isAuthenticated, state.loading, state.user, navigate]);
-
+  // Placeholder functions (Auth logic removed)
   const signIn = async (email: string, password: string) => {
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) throw error;
-
-      // Get user profile
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('id, full_name, role')
-        .eq('id', data.user.id)
-        .single();
-
-      if (profileError) throw profileError;
-
-      setState({
-        isAuthenticated: true,
-        user: {
-          id: profile.id,
-          name: profile.full_name,
-          role: profile.role as AppRole,
-          email: data.user.email || '',
-        },
-        loading: false,
-      });
-
-      return { error: null };
-    } catch (error: any) {
-      console.error('Sign in error:', error);
-      // Supabase returns 'Invalid login credentials' for failed sign-in attempts.
-      toast.error("Credenciais inválidas. Verifique seu email e senha.");
-      return { error: error.message || 'Erro ao fazer login' };
-    }
+    toast.info("Login logic is currently disabled. Please implement new authentication.");
+    return { error: "Login logic is currently disabled." };
   };
 
   const signUp = async (email: string, password: string, name: string, role: AppRole, companyId?: string) => {
-    try {
-      // Pass the desired role, full name, and company ID to the user metadata
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: name,
-            role: role,
-            company_id: companyId, // Pass company ID to metadata for the trigger
-          },
-        },
-      });
-
-      if (error) throw error;
-
-      // The profile creation is now handled by the database trigger (handle_new_user)
-      
-      return { error: null };
-    } catch (error: any) {
-      console.error('Sign up error:', error);
-      toast.error(error.message || "Erro ao criar conta. O email pode já estar em uso ou a senha é muito fraca.");
-      return { error: error.message || 'Erro ao criar conta' };
-    }
+    toast.info("Signup logic is currently disabled. Please implement new authentication.");
+    return { error: "Signup logic is currently disabled." };
   };
 
   const signOut = async () => {
-    try {
-      await supabase.auth.signOut();
-      setState({
-        isAuthenticated: false,
-        user: null,
-        loading: false,
-      });
-      toast.info("Sessão encerrada.");
-      navigate('/login', { replace: true });
-    } catch (error: any) {
-      console.error('Sign out error:', error);
-      toast.error("Erro ao encerrar sessão.");
-    }
+    setState({
+      isAuthenticated: false,
+      user: null,
+      loading: false,
+    });
+    toast.info("Sessão encerrada (Placeholder).");
+    // Redirect to root since there is no login page yet
+    navigate('/', { replace: true }); 
   };
 
   const updateProfile = async (updates: Partial<{ name: string }>) => {
-    try {
-      if (!state.user) throw new Error('No user logged in');
-
-      // Map local 'name' back to DB 'full_name' if present
-      const dbUpdates: Partial<{ full_name: string }> = {};
-      if (updates.name !== undefined) {
-        dbUpdates.full_name = updates.name;
-      }
-
-      const { error } = await supabase
-        .from('profiles')
-        .update(dbUpdates)
-        .eq('id', state.user.id);
-
-      if (error) throw error;
-
-      // Update local state
-      setState(prev => ({
-        ...prev,
-        user: prev.user ? { ...prev.user, ...updates } : null,
-      }));
-
-      toast.success("Perfil atualizado com sucesso!");
-      return { error: null };
-    } catch (error: any) {
-      console.error('Profile update error:', error);
-      toast.error(error.message || 'Erro ao atualizar perfil');
-      return { error: error.message || 'Erro ao atualizar perfil' };
-    }
+    toast.info("Profile update logic is currently disabled.");
+    return { error: "Profile update logic is currently disabled." };
   };
 
   return (
