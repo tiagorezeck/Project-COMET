@@ -11,13 +11,16 @@ import {
   GripVertical,
   Calendar,
   MoreHorizontal,
-  Loader2
+  Loader2,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useUpdateSubtaskCompletion, useDeleteSubtask } from '@/integrations/supabase/mutations/subtasks';
+import { SubtaskFormInline } from '../forms/SubtaskFormInline';
 import { TaskForm } from '../forms/TaskForm';
-import { useUpdateSubtaskCompletion } from '@/integrations/supabase/mutations/subtasks';
-import { SubtaskFormInline } from '../forms/SubtaskFormInline'; // Import the new component
+import { TaskActionsDropdown } from './TaskActionsDropdown'; // Import the new component
+import { toast } from 'sonner';
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
   urgent: { label: 'Urgente', class: 'criticality-urgent' },
@@ -41,9 +44,10 @@ interface AreaRowProps {
   index: number;
   profilesMap: Map<string, Profile>;
   onAddTask: (areaId: string, areaName: string) => void;
+  onEditTask: (task: Task) => void;
 }
 
-function AreaRow({ area, index, profilesMap, onAddTask }: AreaRowProps) {
+function AreaRow({ area, index, profilesMap, onAddTask, onEditTask }: AreaRowProps) {
   const [expanded, setExpanded] = useState(true);
   const [taskExpanded, setTaskExpanded] = useState<Record<string, boolean>>({});
 
@@ -104,6 +108,7 @@ function AreaRow({ area, index, profilesMap, onAddTask }: AreaRowProps) {
               onToggle={() => toggleTask(task.id)}
               index={taskIndex}
               profilesMap={profilesMap}
+              onEdit={onEditTask}
             />
           ))}
         </div>
@@ -118,9 +123,10 @@ interface TaskRowProps {
   onToggle: () => void;
   index: number;
   profilesMap: Map<string, Profile>;
+  onEdit: (task: Task) => void;
 }
 
-function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps) {
+function TaskRow({ task, expanded, onToggle, index, profilesMap, onEdit }: TaskRowProps) {
   const leader = profilesMap.get(task.leaderId);
   const criticality = criticalityConfig[task.criticality] || criticalityConfig.normal;
   const status = statusConfig[task.status] || statusConfig.pending;
@@ -129,7 +135,7 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
   const [isAddingSubtask, setIsAddingSubtask] = useState(false);
 
   const handleSubtaskToggle = (subtask: Subtask, checked: boolean) => {
-    updateSubtask.mutate({ id: subtask.id, completed: checked });
+    updateSubtask.mutate({ id: subtask.id, completed: !!checked });
   };
 
   return (
@@ -200,28 +206,18 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
           </div>
         </div>
         
-        <button className="p-1.5 rounded opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground">
-          <MoreHorizontal size={16} />
-        </button>
+        <TaskActionsDropdown task={task} onEdit={onEdit} />
       </div>
       
       {/* Subtasks */}
       {expanded && (
         <div className="border-t border-border/50 bg-muted/20 p-4 pl-16 space-y-2">
           {task.subtasks.map((subtask) => (
-            <div key={subtask.id} className="flex items-center gap-3">
-              <Checkbox 
-                checked={subtask.completed}
-                onCheckedChange={(checked) => handleSubtaskToggle(subtask, !!checked)}
-                className="border-muted-foreground data-[state=checked]:bg-success data-[state=checked]:border-success"
-              />
-              <span className={cn(
-                "text-sm",
-                subtask.completed && "line-through text-muted-foreground"
-              )}>
-                {subtask.title}
-              </span>
-            </div>
+            <SubtaskItemRow 
+              key={subtask.id} 
+              subtask={subtask} 
+              handleToggle={handleSubtaskToggle}
+            />
           ))}
           
           {isAddingSubtask ? (
@@ -246,12 +242,59 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap }: TaskRowProps)
   );
 }
 
-interface EPSViewProps {
-  areas: Area[];
-  projectId: string; // Added projectId
+interface SubtaskItemRowProps {
+  subtask: Subtask;
+  handleToggle: (subtask: Subtask, checked: boolean) => void;
 }
 
-export function EPSView({ areas, projectId }: EPSViewProps) {
+function SubtaskItemRow({ subtask, handleToggle }: SubtaskItemRowProps) {
+  const deleteSubtaskMutation = useDeleteSubtask();
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toast.warning(`Tem certeza que deseja excluir a subtarefa "${subtask.title}"?`, {
+      action: {
+        label: "Excluir",
+        onClick: () => deleteSubtaskMutation.mutate(subtask.id),
+      },
+      duration: 5000,
+    });
+  };
+
+  return (
+    <div className="flex items-center justify-between gap-3 py-1 group">
+      <div className="flex items-center gap-3 flex-1">
+        <Checkbox 
+          checked={subtask.completed}
+          onCheckedChange={(checked) => handleToggle(subtask, !!checked)}
+          className="border-muted-foreground data-[state=checked]:bg-success data-[state=checked]:border-success"
+        />
+        <span className={cn(
+          "text-sm",
+          subtask.completed && "line-through text-muted-foreground"
+        )}>
+          {subtask.title}
+        </span>
+      </div>
+      <button 
+        onClick={handleDelete}
+        className="p-1 rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-danger/10 hover:text-danger transition-all"
+        disabled={deleteSubtaskMutation.isPending}
+      >
+        {deleteSubtaskMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+      </button>
+    </div>
+  );
+}
+
+
+interface EPSViewProps {
+  areas: Area[];
+  projectId: string;
+  onEditTask: (task: Task) => void; // Pass up the edit action
+}
+
+export function EPSView({ areas, projectId, onEditTask }: EPSViewProps) {
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
   const profilesMap = new Map(profiles?.map(p => [p.id, p]));
   
@@ -276,20 +319,14 @@ export function EPSView({ areas, projectId }: EPSViewProps) {
           index={index} 
           profilesMap={profilesMap} 
           onAddTask={handleAddTask}
+          onEditTask={onEditTask}
         />
       ))}
       
       {/* Placeholder for Add Area button (actual button is in EPSPage) */}
       <div className="h-12" /> 
       
-      {currentArea && (
-        <TaskForm 
-          open={isTaskFormOpen} 
-          onOpenChange={setIsTaskFormOpen} 
-          areaId={currentArea.id} 
-          areaName={currentArea.name}
-        />
-      )}
+      {/* TaskForm is now managed by EPSPage to handle editing */}
     </div>
   );
 }

@@ -4,13 +4,20 @@ import { Header } from '@/components/layout/Header';
 import { EPSView } from '@/components/eps/EPSView';
 import { ProjectForm } from '@/components/forms/ProjectForm';
 import { AreaForm } from '@/components/forms/AreaForm';
+import { TaskForm } from '@/components/forms/TaskForm'; // Import TaskForm
 import { useProjects } from '@/integrations/supabase/hooks/projects';
 import { Loader2, AlertTriangle } from 'lucide-react';
+import { Task } from '@/types/project'; // Import Task type
 
 export default function EPSPage() {
   const { data: projects, isLoading, error } = useProjects();
   const [isProjectFormOpen, setIsProjectFormOpen] = useState(false);
   const [isAreaFormOpen, setIsAreaFormOpen] = useState(false);
+  
+  // State for Task Form (used for both creation and editing)
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
+  const [areaForCreation, setAreaForCreation] = useState<{ id: string, name: string } | null>(null);
   
   // State to manage which project is currently selected/viewed
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(projects?.[0]?.id);
@@ -23,6 +30,26 @@ export default function EPSPage() {
   }, [projects, selectedProjectId]);
 
   const project = projects?.find(p => p.id === selectedProjectId);
+
+  const handleOpenTaskForm = (areaId: string, areaName: string) => {
+    setTaskToEdit(null); // Ensure creation mode
+    setAreaForCreation({ id: areaId, name: areaName });
+    setIsTaskFormOpen(true);
+  };
+  
+  const handleEditTask = (task: Task) => {
+    setTaskToEdit(task); // Set task for editing
+    setAreaForCreation(null); // Ensure area context is ignored
+    setIsTaskFormOpen(true);
+  };
+  
+  const handleTaskFormClose = (open: boolean) => {
+    if (!open) {
+      setTaskToEdit(null);
+      setAreaForCreation(null);
+    }
+    setIsTaskFormOpen(open);
+  };
 
   if (isLoading) {
     return (
@@ -83,10 +110,23 @@ export default function EPSPage() {
         addButtonLabel="Nova Área"
         onAddClick={() => setIsAreaFormOpen(true)}
       />
-      <EPSView areas={project.areas} projectId={project.id} />
+      <EPSView 
+        areas={project.areas} 
+        projectId={project.id} 
+        onEditTask={handleEditTask} // Pass the edit handler
+      />
       
       <ProjectForm open={isProjectFormOpen} onOpenChange={setIsProjectFormOpen} />
       <AreaForm open={isAreaFormOpen} onOpenChange={setIsAreaFormOpen} projectId={project.id} />
+      
+      {/* Task Form (for creation or editing) */}
+      <TaskForm 
+        open={isTaskFormOpen} 
+        onOpenChange={handleTaskFormClose} 
+        initialTask={taskToEdit}
+        areaId={areaForCreation?.id}
+        areaName={areaForCreation?.name}
+      />
     </MainLayout>
   );
 }

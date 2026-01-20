@@ -86,3 +86,30 @@ export const useCreateSubtask = () => {
     },
   });
 };
+
+// --- Delete Subtask Mutation ---
+
+const deleteSubtask = async (subtaskId: string) => {
+  const { error } = await supabase
+    .from('subtasks')
+    .delete()
+    .eq('id', subtaskId);
+
+  if (error) throw new Error(error.message);
+  return subtaskId;
+};
+
+export const useDeleteSubtask = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteSubtask,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      toast.success("Subtarefa excluída.");
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir subtarefa", { description: error.message });
+    },
+  });
+};

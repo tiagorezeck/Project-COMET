@@ -9,12 +9,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { CalendarIcon, Loader2, Zap, User, Folder } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useProfiles } from "@/integrations/supabase/hooks/profiles";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Criticality } from "@/types/project";
-import { useCreateTask } from "@/integrations/supabase/mutations/tasks";
+import { Criticality, Task } from "@/types/project";
+import { useCreateTask, useUpdateTask } from "@/integrations/supabase/mutations/tasks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAllAreas } from "@/integrations/supabase/hooks/areas"; // Import hook for areas
 
@@ -52,28 +52,50 @@ type TaskFormValues = z.infer<typeof taskSchema>;
 interface TaskFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // Optional task data for editing
+  initialTask?: Task | null; 
   // areaId and areaName are now optional, used for pre-filling when coming from EPS
   areaId?: string; 
   areaName?: string;
 }
 
-export function TaskForm({ open, onOpenChange, areaId: defaultAreaId, areaName: defaultAreaName }: TaskFormProps) {
+export function TaskForm({ open, onOpenChange, initialTask, areaId: defaultAreaId, areaName: defaultAreaName }: TaskFormProps) {
+  const isEditing = !!initialTask;
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
   const { data: allAreas, isLoading: isLoadingAreas } = useAllAreas();
   const createTaskMutation = useCreateTask();
+  const updateTaskMutation = useUpdateTask();
+
+  const defaultValues = initialTask ? {
+    title: initialTask.title,
+    description: initialTask.description,
+    leaderId: initialTask.leaderId,
+    criticality: initialTask.criticality,
+    startDate: parseISO(initialTask.startDate),
+    endDate: parseISO(initialTask.endDate),
+    areaId: initialTask.areaId,
+    what: initialTask.what,
+    why: initialTask.why,
+    where: initialTask.where,
+    when: initialTask.when,
+    who: initialTask.who,
+    how: initialTask.how,
+    howMuch: initialTask.howMuch,
+  } : {
+    title: "",
+    description: "",
+    leaderId: "",
+    criticality: 'normal',
+    startDate: undefined,
+    endDate: undefined,
+    areaId: defaultAreaId || "",
+    what: "", why: "", where: "", when: "", who: "", how: "", howMuch: "",
+  };
 
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
-    defaultValues: {
-      title: "",
-      description: "",
-      leaderId: "",
-      criticality: 'normal',
-      startDate: undefined,
-      endDate: undefined,
-      areaId: defaultAreaId || "", // Use defaultAreaId if provided
-      what: "", why: "", where: "", when: "", who: "", how: "", howMuch: "",
-    },
+    defaultValues: defaultValues,
+    values: defaultValues, // Ensure form resets correctly when initialTask changes
   });
 
   const onSubmit = async (values: TaskFormValues) => {
@@ -81,30 +103,38 @@ export function TaskForm({ open, onOpenChange, areaId: defaultAreaId, areaName: 
       ...values,
       startDate: format(values.startDate, 'yyyy-MM-dd'),
       endDate: format(values.endDate, 'yyyy-MM-dd'),
-      areaId: values.areaId, // Use the selected/default areaId
+      areaId: values.areaId,
     };
     
-    await createTaskMutation.mutateAsync(formattedValues);
+    if (isEditing && initialTask) {
+      await updateTaskMutation.mutateAsync({
+        id: initialTask.id,
+        ...formattedValues,
+      });
+    } else {
+      await createTaskMutation.mutateAsync(formattedValues);
+    }
     
-    if (!createTaskMutation.isError) {
-      form.reset();
+    if (!createTaskMutation.isError && !updateTaskMutation.isError) {
+      form.reset(defaultValues);
       onOpenChange(false);
     }
   };
   
   const leaderProfiles = profiles?.filter(p => p.role === 'consultant' || p.role === 'admin') || [];
   const areas = allAreas || [];
-  const isAreaSelectionRequired = !defaultAreaId;
+  const isAreaSelectionRequired = !defaultAreaId && !isEditing;
+  const isPending = createTaskMutation.isPending || updateTaskMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] glass-card">
         <DialogHeader>
           <DialogTitle className="font-display">
-            {defaultAreaName ? `Nova Tarefa em: ${defaultAreaName}` : "Criar Nova Tarefa"}
+            {isEditing ? `Editar Tarefa: ${initialTask?.title}` : (defaultAreaName ? `Nova Tarefa em: ${defaultAreaName}` : "Criar Nova Tarefa")}
           </DialogTitle>
           <DialogDescription>
-            Defina os detalhes e o responsável pela execução da tarefa.
+            {isEditing ? "Atualize os detalhes da tarefa." : "Defina os detalhes e o responsável pela execução da tarefa."}
           </DialogDescription>
         </DialogHeader>
         
@@ -117,14 +147,14 @@ export function TaskForm({ open, onOpenChange, areaId: defaultAreaId, areaName: 
               </TabsList>
               
               <TabsContent value="basic" className="space-y-4 pt-4">
-                {isAreaSelectionRequired && (
+                {(isAreaSelectionRequired || isEditing) && (
                   <FormField
                     control={form.control}
                     name="areaId"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Área de Destino</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger className="bg-card-elevated border-border">
                               <SelectValue placeholder="Selecione a área do projeto" />
@@ -188,7 +218,7 @@ export function TaskForm({ open, onOpenChange, areaId: defaultAreaId, areaName: 
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Líder Responsável</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger className="bg-card-elevated border-border">
                               <SelectValue placeholder="Selecione o líder" />
@@ -222,7 +252,7 @@ export function TaskForm({ open, onOpenChange, areaId: defaultAreaId, areaName: 
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Criticidade</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger className="bg-card-elevated border-border">
                               <SelectValue placeholder="Selecione a criticidade" />
@@ -389,10 +419,10 @@ export function TaskForm({ open, onOpenChange, areaId: defaultAreaId, areaName: 
             <Button 
               type="submit" 
               className="w-full gap-2"
-              disabled={createTaskMutation.isPending}
+              disabled={isPending}
             >
-              {createTaskMutation.isPending && <Loader2 size={18} className="animate-spin" />}
-              {createTaskMutation.isPending ? "Criando Tarefa..." : "Criar Tarefa"}
+              {isPending && <Loader2 size={18} className="animate-spin" />}
+              {isEditing ? (isPending ? "Atualizando..." : "Salvar Alterações") : (isPending ? "Criando Tarefa..." : "Criar Tarefa")}
             </Button>
           </form>
         </Form>

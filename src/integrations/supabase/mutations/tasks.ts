@@ -24,6 +24,10 @@ interface NewTask {
   howMuch?: string;
 }
 
+interface UpdateTask extends Partial<NewTask> {
+  id: string;
+}
+
 const createTask = async (task: NewTask) => {
   // Find the next order index for the task within the area
   const { data: existingTasks, error: fetchError } = await supabase
@@ -77,6 +81,54 @@ export const useCreateTask = () => {
     },
     onError: (error) => {
       toast.error("Erro ao criar tarefa", { description: error.message });
+    },
+  });
+};
+
+const updateTask = async (task: UpdateTask) => {
+  const updates: Record<string, any> = {
+    title: task.title,
+    description: task.description,
+    leader_id: task.leaderId,
+    criticality: task.criticality,
+    start_date: task.startDate,
+    end_date: task.endDate,
+    area_id: task.areaId,
+    what: task.what,
+    why: task.why,
+    where_field: task.where,
+    when_field: task.when,
+    who: task.who,
+    how: task.how,
+    how_much: task.howMuch,
+    updated_at: new Date().toISOString(),
+  };
+
+  // Remove undefined values
+  Object.keys(updates).forEach(key => updates[key] === undefined && delete updates[key]);
+
+  const { data, error } = await supabase
+    .from('tasks')
+    .update(updates)
+    .eq('id', task.id)
+    .select()
+    .single();
+
+  if (error) throw new Error(error.message);
+  return data;
+};
+
+export const useUpdateTask = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateTask,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      toast.success("Tarefa atualizada com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao atualizar tarefa", { description: error.message });
     },
   });
 };
@@ -143,6 +195,33 @@ export const useUpdateTaskStatus = () => {
       // Ensure data is refetched after mutation completes
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] }); // Project progress might change
+    },
+  });
+};
+
+// --- Delete Task Mutation ---
+
+const deleteTask = async (taskId: string) => {
+  const { error } = await supabase
+    .from('tasks')
+    .delete()
+    .eq('id', taskId);
+
+  if (error) throw new Error(error.message);
+  return taskId;
+};
+
+export const useDeleteTask = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteTask,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      toast.success("Tarefa excluída com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir tarefa", { description: error.message });
     },
   });
 };
