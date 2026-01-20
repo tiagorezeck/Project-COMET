@@ -43,22 +43,26 @@ const adminNavItems: NavItem[] = [
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
-  const { signOut, user } = useAuth(); 
+  const { signOut, user, isAuthenticated } = useAuth(); 
   
-  // Fallback for display purposes if user is null (e.g., after placeholder sign out)
-  const activeUser = user || { 
-    id: 'temp', 
-    name: 'Visitante', 
-    role: 'client', 
-    email: '', 
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Guest',
-    position: 'N/A'
-  }; 
+  // Use the authenticated user object
+  const activeUser = user; 
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
     return location.pathname.startsWith(path);
   };
+  
+  // If not authenticated or user data is still loading/missing, render nothing or a minimal state
+  if (!isAuthenticated || !activeUser) {
+    // The MainLayout should handle the absence of the sidebar if not authenticated, 
+    // but if we are inside MainLayout, we assume authentication is in progress or failed.
+    // Since App.tsx protects routes, this component should only render if isAuthenticated is true.
+    return null; 
+  }
+
+  // Generate a simple avatar fallback text
+  const avatarFallback = activeUser.name.split(' ').map(n => n[0]).join('');
 
   return (
     <aside 
@@ -171,9 +175,10 @@ export function Sidebar() {
           collapsed && "justify-center"
         )}>
           <Avatar className="h-9 w-9 border-2 border-primary/30">
-            <AvatarImage src={activeUser.avatar} alt={activeUser.name} />
+            {/* Note: We don't have the avatar_url in the AuthUser object yet, 
+                 but we use the name for the fallback. */}
             <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-              {activeUser.name.split(' ').map(n => n[0]).join('')}
+              {avatarFallback}
             </AvatarFallback>
           </Avatar>
           {!collapsed && (
