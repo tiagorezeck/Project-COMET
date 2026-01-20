@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+// import { supabase } from '@/integrations/supabase/client'; // Temporarily disabled
 import { UserRole } from '@/types/project';
-import { useUserRole } from '@/integrations/supabase/hooks/use-user-role'; // Import the new hook
+// import { useUserRole } from '@/integrations/supabase/hooks/use-user-role'; // Temporarily disabled
 
 // Define the roles used in the application
 export type AppRole = UserRole;
@@ -30,117 +30,42 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Helper to check if a role is a valid AppRole
-const isValidAppRole = (role: string): role is AppRole => {
-  return ['admin', 'consultant', 'client'].includes(role);
+// --- MOCK USER FOR DEVELOPMENT ---
+const MOCK_ADMIN_USER: AuthUser = {
+  id: 'mock-admin-id-12345',
+  name: 'Admin Dev',
+  role: 'admin',
+  email: 'admin@comet.dev',
 };
+// ---------------------------------
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
-  const location = useLocation();
   
-  const [supabaseUser, setSupabaseUser] = useState<any | null>(null);
-  const [initialLoading, setInitialLoading] = useState(true);
+  // Always return authenticated and mock user
+  const isAuthenticated = true;
+  const user = MOCK_ADMIN_USER;
+  const loading = false;
 
-  // Fetch user profile data from the database using the hook
-  const { data: dbProfile, isLoading: isProfileLoading } = useUserRole(supabaseUser?.id);
-
-  useEffect(() => {
-    const handleSession = (session: any) => {
-      setSupabaseUser(session?.user || null);
-      setInitialLoading(false);
-      
-      const isAuthenticated = !!session;
-      
-      // Handle redirects based on session status
-      if (isAuthenticated && location.pathname === '/login') {
-        navigate('/', { replace: true });
-      } else if (!isAuthenticated && location.pathname !== '/login') {
-        navigate('/login', { replace: true });
-      }
-    };
-
-    // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      handleSession(session);
-    });
-
-    // Realtime session changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
-        handleSession(session);
-      } else if (event === 'SIGNED_OUT') {
-        setSupabaseUser(null);
-        setInitialLoading(false);
-        navigate('/login', { replace: true });
-      }
-    });
-
-    // Cleanup subscription
-    return () => subscription.unsubscribe();
-  }, [navigate, location.pathname]);
-  
-  // Combine loading states
-  const loading = initialLoading || (!!supabaseUser && isProfileLoading);
-  
-  // Construct final user object from DB profile
-  let user: AuthUser | null = null;
-  
-  if (dbProfile && isValidAppRole(dbProfile.role)) {
-    user = {
-      id: dbProfile.id,
-      name: dbProfile.fullName,
-      role: dbProfile.role,
-      email: dbProfile.email,
-    };
-  }
-  
-  const isAuthenticated = !!user;
-
-  // Authentication functions (using Supabase client)
+  // Mock functions
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      toast.error("Erro de Login", { description: error.message });
-      return { error: error.message };
-    }
+    toast.info("Login desativado (Modo Dev)");
     return { error: null };
   };
 
   const signUp = async (email: string, password: string, name: string, role: AppRole, companyId?: string) => {
-    // Note: The actual profile creation and role assignment happens via a database trigger (handle_new_user)
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: name,
-          role: role, 
-          company_id: companyId, 
-        },
-      },
-    });
-
-    if (error) {
-      toast.error("Erro de Cadastro", { description: error.message });
-      return { error: error.message };
-    }
-    toast.success("Cadastro realizado!", { description: "Verifique seu email para confirmar sua conta." });
+    toast.info("Cadastro desativado (Modo Dev)");
     return { error: null };
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      toast.error("Erro ao sair", { description: error.message });
-    } else {
-      toast.info("Sessão encerrada.");
-    }
+    toast.info("Logout desativado (Modo Dev)");
+    // navigate('/login', { replace: true }); // Keep navigation logic for future re-enablement
   };
 
   const updateProfile = async (updates: Partial<{ name: string }>) => {
-    // Placeholder for future implementation
-    return { error: "Not implemented" };
+    toast.info("Atualização de perfil desativada (Modo Dev)");
+    return { error: null };
   };
 
   return (

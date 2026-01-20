@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import Index from "./pages/Index";
 import EPSPage from "./pages/EPSPage";
@@ -19,7 +19,8 @@ const queryClient = new QueryClient();
 
 // Component to wrap routes and use the realtime hook
 const AppContent = () => {
-  const { isAuthenticated, loading } = useAuth();
+  // We still use useAuth to ensure context is available, but we ignore isAuthenticated/loading for routing
+  const { loading } = useAuth(); 
 
   if (loading) {
     return (
@@ -29,25 +30,17 @@ const AppContent = () => {
     );
   }
   
+  // All routes are now accessible directly
   return (
     <Routes>
+      <Route path="/" element={<Index />} />
       <Route path="/login" element={<Login />} />
-      
-      {/* Protected Routes */}
-      {isAuthenticated ? (
-        <>
-          <Route path="/" element={<Index />} />
-          <Route path="/eps" element={<EPSPage />} />
-          <Route path="/kanban" element={<KanbanPage />} />
-          <Route path="/gantt" element={<GanttPage />} />
-          <Route path="/ranking" element={<RankingPage />} />
-          <Route path="/consultants" element={<ConsultantsPage />} />
-          <Route path="/clients" element={<ClientsPage />} />
-        </>
-      ) : (
-        // If not authenticated, redirect all main paths to login
-        <Route path="/" element={<Navigate to="/login" replace />} />
-      )}
+      <Route path="/eps" element={<EPSPage />} />
+      <Route path="/kanban" element={<KanbanPage />} />
+      <Route path="/gantt" element={<GanttPage />} />
+      <Route path="/ranking" element={<RankingPage />} />
+      <Route path="/consultants" element={<ConsultantsPage />} />
+      <Route path="/clients" element={<ClientsPage />} />
       
       {/* Catch-all route */}
       <Route path="*" element={<NotFound />} />
