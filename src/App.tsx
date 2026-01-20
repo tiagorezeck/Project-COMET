@@ -12,7 +12,6 @@ import RankingPage from "./pages/RankingPage";
 import ClientsPage from "./pages/ClientsPage";
 import ConsultantsPage from "./pages/ConsultantsPage";
 import NotFound from "./pages/NotFound";
-import Login from "./pages/Login";
 import { Loader2 } from 'lucide-react';
 
 const queryClient = new QueryClient();
@@ -34,7 +33,6 @@ const AppContent = () => {
   return (
     <Routes>
       <Route path="/" element={<Index />} />
-      <Route path="/login" element={<Login />} />
       <Route path="/eps" element={<EPSPage />} />
       <Route path="/kanban" element={<KanbanPage />} />
       <Route path="/gantt" element={<GanttPage />} />
