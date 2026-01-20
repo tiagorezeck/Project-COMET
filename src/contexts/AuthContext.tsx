@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { UserRole } from '@/types/project';
+import { useUserRole } from '@/integrations/supabase/hooks/use-user-role'; // Import the new hook
 
 // Define the roles used in the application
 export type AppRole = UserRole;
@@ -33,31 +34,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  const [state, setState] = useState<AuthState>({
-    isAuthenticated: false,
-    user: null,
-    loading: true,
-  });
+  const [supabaseUser, setSupabaseUser] = useState<any | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+
+  // Fetch user profile data from the database using the hook
+  const { data: dbProfile, isLoading: isProfileLoading } = useUserRole(supabaseUser?.id);
 
   useEffect(() => {
     const handleSession = (session: any) => {
+      setSupabaseUser(session?.user || null);
+      setInitialLoading(false);
+      
       const isAuthenticated = !!session;
-      const userProfile = session?.user ? {
-        id: session.user.id,
-        // Use full_name from metadata if available, otherwise fallback to email
-        name: session.user.user_metadata.full_name || session.user.email,
-        // Role is set by the database trigger, but we can use metadata as a fallback/initial value
-        role: (session.user.user_metadata.role || 'client') as AppRole, 
-        email: session.user.email || '',
-      } : null;
-
-      setState({
-        isAuthenticated,
-        user: userProfile,
-        loading: false,
-      });
-
-      // Handle redirects
+      
+      // Handle redirects based on session status
       if (isAuthenticated && location.pathname === '/login') {
         navigate('/', { replace: true });
       } else if (!isAuthenticated && location.pathname !== '/login') {
@@ -75,11 +65,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
         handleSession(session);
       } else if (event === 'SIGNED_OUT') {
-        setState({
-          isAuthenticated: false,
-          user: null,
-          loading: false,
-        });
+        setSupabaseUser(null);
+        setInitialLoading(false);
         navigate('/login', { replace: true });
       }
     });
@@ -87,6 +74,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Cleanup subscription
     return () => subscription.unsubscribe();
   }, [navigate, location.pathname]);
+  
+  // Combine loading states
+  const loading = initialLoading || (!!supabaseUser && isProfileLoading);
+  
+  // Construct final user object from DB profile
+  const user: AuthUser | null = dbProfile ? {
+    id: dbProfile.id,
+    name: dbProfile.fullName,
+    role: dbProfile.role,
+    email: dbProfile.email,
+  } : null;
+  
+  const isAuthenticated = !!user;
 
   // Authentication functions (using Supabase client)
   const signIn = async (email: string, password: string) => {
@@ -136,7 +136,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider value={{ 
-      ...state, 
+      isAuthenticated, 
+      user,
+      loading, 
       signIn, 
       signUp, 
       signOut,
