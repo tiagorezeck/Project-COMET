@@ -96,8 +96,8 @@ const updateTask = async (task: UpdateTask) => {
     area_id: task.areaId,
     what: task.what,
     why: task.why,
-    where_field: task.where,
-    when_field: task.when,
+    where_field: task.where, // Use where_field for DB column
+    when_field: task.when,   // Use when_field for DB column
     who: task.who,
     how: task.how,
     how_much: task.howMuch,
@@ -107,15 +107,13 @@ const updateTask = async (task: UpdateTask) => {
   // Remove undefined values
   Object.keys(updates).forEach(key => updates[key] === undefined && delete updates[key]);
 
-  const { data, error } = await supabase
+  const { error } = await supabase // MODIFIED: Removed .select().single()
     .from('tasks')
     .update(updates)
-    .eq('id', task.id)
-    .select()
-    .single();
+    .eq('id', task.id);
 
   if (error) throw new Error(error.message);
-  return data;
+  return { success: true };
 };
 
 export const useUpdateTask = () => {
@@ -143,7 +141,7 @@ interface UpdateTaskStatus {
 }
 
 const updateTaskStatus = async (updates: UpdateTaskStatus) => {
-  const { data, error } = await supabase
+  const { error } = await supabase // MODIFIED: Removed .select().single()
     .from('tasks')
     .update({
       kanban_column: updates.kanbanColumn,
@@ -151,12 +149,10 @@ const updateTaskStatus = async (updates: UpdateTaskStatus) => {
       order_index: updates.orderIndex,
       updated_at: new Date().toISOString(),
     })
-    .eq('id', updates.taskId)
-    .select()
-    .single();
+    .eq('id', updates.taskId);
 
   if (error) throw new Error(error.message);
-  return data;
+  return { success: true };
 };
 
 export const useUpdateTaskStatus = () => {
