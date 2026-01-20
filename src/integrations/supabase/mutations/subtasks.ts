@@ -8,28 +8,24 @@ interface UpdateSubtask {
 }
 
 const updateSubtaskCompletion = async (subtask: UpdateSubtask) => {
-  const { data, error } = await supabase
+  const { error } = await supabase // MODIFIED: Removed .select().single()
     .from('subtasks')
     .update({ completed: subtask.completed, updated_at: new Date().toISOString() })
-    .eq('id', subtask.id)
-    .select('id') // MODIFIED: Select only ID
-    .single();
+    .eq('id', subtask.id);
 
   if (error) throw new Error(error.message);
-  return data;
+  return { success: true };
 };
 
 export const useUpdateSubtaskCompletion = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updateSubtaskCompletion,
-    onSuccess: (data) => {
+    onSuccess: () => {
       // Invalidate both projects and tasks queries to reflect progress changes
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       
-      // We don't have the full data object anymore, so we rely on the input variable or refetch
-      // We rely on the refetch to show the correct status.
       toast.success(`Subtarefa atualizada com sucesso!`);
     },
     onError: (error) => {
