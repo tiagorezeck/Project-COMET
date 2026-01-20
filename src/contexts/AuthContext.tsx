@@ -31,15 +31,16 @@ interface AuthContextType extends AuthState {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // --- MOCK USER FOR DEVELOPMENT ---
+// Using a valid UUID for database consistency
 const MOCK_ADMIN_USER: AuthUser = {
-  id: 'mock-admin-id-12345',
+  id: '00000000-0000-0000-0000-000000000001',
   name: 'Admin Dev',
   role: 'admin',
   email: 'admin@comet.dev',
 };
 // ---------------------------------
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+export const AuthProvider = ({ children }: { ReactNode }) => {
   const navigate = useNavigate();
   
   // Always return authenticated and mock user
