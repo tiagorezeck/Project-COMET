@@ -107,13 +107,15 @@ const updateTask = async (task: UpdateTask) => {
   // Remove undefined values
   Object.keys(updates).forEach(key => updates[key] === undefined && delete updates[key]);
 
-  const { error } = await supabase // MODIFIED: Removed .select().single()
+  const { data, error } = await supabase
     .from('tasks')
     .update(updates)
-    .eq('id', task.id);
+    .eq('id', task.id)
+    .select('id') // Re-added select('id')
+    .single();
 
   if (error) throw new Error(error.message);
-  return { success: true };
+  return data;
 };
 
 export const useUpdateTask = () => {
@@ -141,7 +143,7 @@ interface UpdateTaskStatus {
 }
 
 const updateTaskStatus = async (updates: UpdateTaskStatus) => {
-  const { error } = await supabase // MODIFIED: Removed .select().single()
+  const { data, error } = await supabase
     .from('tasks')
     .update({
       kanban_column: updates.kanbanColumn,
@@ -149,10 +151,12 @@ const updateTaskStatus = async (updates: UpdateTaskStatus) => {
       order_index: updates.orderIndex,
       updated_at: new Date().toISOString(),
     })
-    .eq('id', updates.taskId);
+    .eq('id', updates.taskId)
+    .select('id') // Re-added select('id')
+    .single();
 
   if (error) throw new Error(error.message);
-  return { success: true };
+  return data;
 };
 
 export const useUpdateTaskStatus = () => {

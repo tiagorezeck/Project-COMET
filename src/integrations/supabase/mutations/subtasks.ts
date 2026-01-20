@@ -12,7 +12,7 @@ const updateSubtaskCompletion = async (subtask: UpdateSubtask) => {
     .from('subtasks')
     .update({ completed: subtask.completed, updated_at: new Date().toISOString() })
     .eq('id', subtask.id)
-    .select()
+    .select('id') // MODIFIED: Select only ID
     .single();
 
   if (error) throw new Error(error.message);
@@ -28,8 +28,9 @@ export const useUpdateSubtaskCompletion = () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       
-      const action = data.completed ? "concluída" : "reaberta";
-      toast.success(`Subtarefa ${action} com sucesso!`);
+      // We don't have the full data object anymore, so we rely on the input variable or refetch
+      // We rely on the refetch to show the correct status.
+      toast.success(`Subtarefa atualizada com sucesso!`);
     },
     onError: (error) => {
       toast.error("Erro ao atualizar subtarefa", { description: error.message });
