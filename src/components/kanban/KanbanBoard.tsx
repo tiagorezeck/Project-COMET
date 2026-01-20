@@ -11,9 +11,10 @@ import { getStatusFromKanbanColumn } from '@/lib/utils';
 
 interface KanbanBoardProps {
   tasks: Task[];
+  onTaskClick: (task: Task) => void; // New prop
 }
 
-export function KanbanBoard({ tasks }: KanbanBoardProps) {
+export function KanbanBoard({ tasks, onTaskClick }: KanbanBoardProps) {
   const [columns] = useState<KanbanColumn[]>(mockKanbanColumns);
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
   const updateTaskStatusMutation = useUpdateTaskStatus();
@@ -57,13 +58,7 @@ export function KanbanBoard({ tasks }: KanbanBoardProps) {
       const columnTasks = groupedTasks[sourceColumnId];
       const newOrderIndex = destination.index;
       
-      // We need to re-order the entire column in the DB to maintain consistency.
-      // This is complex, so for now, we only update the dragged item's order index.
-      // A full re-ordering logic would be implemented in a dedicated mutation/function.
-      
       // For now, we only update the order index of the dragged item.
-      // This is a simplification and might lead to inconsistent ordering if not handled fully on the backend.
-      
       updateTaskStatusMutation.mutate({
         taskId: draggedTask.id,
         kanbanColumn: sourceColumnId,
@@ -145,7 +140,11 @@ export function KanbanBoard({ tasks }: KanbanBoardProps) {
                               boxShadow: draggableSnapshot.isDragging ? '0 8px 16px rgba(0, 0, 0, 0.2)' : undefined,
                             }}
                           >
-                            <KanbanCard task={task} profilesMap={profilesMap} />
+                            <KanbanCard 
+                              task={task} 
+                              profilesMap={profilesMap} 
+                              onClick={onTaskClick} // Pass click handler
+                            />
                           </div>
                         )}
                       </Draggable>

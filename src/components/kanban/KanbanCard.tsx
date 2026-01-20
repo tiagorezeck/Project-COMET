@@ -16,6 +16,7 @@ import {
 interface KanbanCardProps {
   task: Task;
   profilesMap: Map<string, Profile>;
+  onClick: (task: Task) => void; // New prop
 }
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
@@ -35,7 +36,7 @@ const statusIcons: Record<TaskStatus, React.ElementType> = {
   failed: AlertTriangle,
 };
 
-export function KanbanCard({ task, profilesMap }: KanbanCardProps) {
+export function KanbanCard({ task, profilesMap, onClick }: KanbanCardProps) {
   const leader = profilesMap.get(task.leaderId);
   const teamMembers = task.teamIds.map(id => profilesMap.get(id)).filter(Boolean);
   const criticality = criticalityConfig[task.criticality] || criticalityConfig.normal;
@@ -43,7 +44,10 @@ export function KanbanCard({ task, profilesMap }: KanbanCardProps) {
   const totalSubtasks = task.subtasks.length;
 
   return (
-    <div className="task-card group">
+    <div 
+      className="task-card group"
+      onClick={() => onClick(task)} // Handle click event
+    >
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <Badge 

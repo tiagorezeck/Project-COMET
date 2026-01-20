@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Header } from '@/components/layout/Header';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
-import { TaskForm } from '@/components/forms/TaskForm'; // Import TaskForm
+import { TaskForm } from '@/components/forms/TaskForm';
+import { TaskDetailModal } from '@/components/tasks/TaskDetailModal'; // Import TaskDetailModal
 import { useAllTasks } from '@/integrations/supabase/hooks/tasks';
 import { Loader2, AlertTriangle } from 'lucide-react';
+import { Task } from '@/types/project'; // Import Task type
 
 export default function KanbanPage() {
   const { data: tasks, isLoading, error } = useAllTasks();
-  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false); // State for Task Form
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null); // State for selected task
 
   if (isLoading) {
     return (
@@ -37,6 +40,10 @@ export default function KanbanPage() {
     );
   }
 
+  const handleCardClick = (task: Task) => {
+    setSelectedTask(task);
+  };
+
   return (
     <MainLayout>
       <Header 
@@ -47,12 +54,18 @@ export default function KanbanPage() {
         addButtonLabel="Nova Tarefa"
         onAddClick={() => setIsTaskFormOpen(true)} // Open Task Form
       />
-      <KanbanBoard tasks={tasks || []} />
+      <KanbanBoard tasks={tasks || []} onTaskClick={handleCardClick} />
       
-      {/* Task Form - Area selection will be required inside the form */}
+      {/* Task Forms */}
       <TaskForm 
         open={isTaskFormOpen} 
         onOpenChange={setIsTaskFormOpen} 
+      />
+      
+      <TaskDetailModal
+        task={selectedTask}
+        open={!!selectedTask}
+        onOpenChange={(open) => !open && setSelectedTask(null)}
       />
     </MainLayout>
   );
