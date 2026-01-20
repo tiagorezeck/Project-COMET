@@ -1,19 +1,22 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { UserRole } from '@/types/project';
-import { useNavigate } from 'react-router-dom';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { UserRole } from '@/types/project';
 
 // Define the roles used in the application
 export type AppRole = UserRole;
 
+interface AuthUser {
+  id: string;
+  name: string;
+  role: AppRole;
+  email: string;
+}
+
 interface AuthState {
   isAuthenticated: boolean;
-  user: {
-    id: string;
-    name: string;
-    role: AppRole;
-    email: string;
-  } | null;
+  user: AuthUser | null;
   loading: boolean;
 }
 
@@ -26,48 +29,109 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Mock user based on src/data/mockData.ts structure
-const MOCK_USER = {
-  id: 'u1',
-  name: 'Tiago Silva',
-  role: 'admin' as AppRole,
-  email: 'tiago@comet.com',
-};
-
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   
   const [state, setState] = useState<AuthState>({
-    isAuthenticated: true, // Default to authenticated for development
-    user: MOCK_USER,
-    loading: false,
+    isAuthenticated: false,
+    user: null,
+    loading: true,
   });
 
-  // Placeholder functions (Auth logic removed)
+  useEffect(() => {
+    const handleSession = (session: any) => {
+      const isAuthenticated = !!session;
+      const userProfile = session?.user ? {
+        id: session.user.id,
+        // Use full_name from metadata if available, otherwise fallback to email
+        name: session.user.user_metadata.full_name || session.user.email,
+        // Role is set by the database trigger, but we can use metadata as a fallback/initial value
+        role: (session.user.user_metadata.role || 'client') as AppRole, 
+        email: session.user.email || '',
+      } : null;
+
+      setState({
+        isAuthenticated,
+        user: userProfile,
+        loading: false,
+      });
+
+      // Handle redirects
+      if (isAuthenticated && location.pathname === '/login') {
+        navigate('/', { replace: true });
+      } else if (!isAuthenticated && location.pathname !== '/login') {
+        navigate('/login', { replace: true });
+      }
+    };
+
+    // Initial session check
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      handleSession(session);
+    });
+
+    // Realtime session changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
+        handleSession(session);
+      } else if (event === 'SIGNED_OUT') {
+        setState({
+          isAuthenticated: false,
+          user: null,
+          loading: false,
+        });
+        navigate('/login', { replace: true });
+      }
+    });
+
+    // Cleanup subscription
+    return () => subscription.unsubscribe();
+  }, [navigate, location.pathname]);
+
+  // Authentication functions (using Supabase client)
   const signIn = async (email: string, password: string) => {
-    toast.info("Login logic is currently disabled. Please implement new authentication.");
-    return { error: "Login logic is currently disabled." };
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      toast.error("Erro de Login", { description: error.message });
+      return { error: error.message };
+    }
+    return { error: null };
   };
 
   const signUp = async (email: string, password: string, name: string, role: AppRole, companyId?: string) => {
-    toast.info("Signup logic is currently disabled. Please implement new authentication.");
-    return { error: "Signup logic is currently disabled." };
+    // Note: The actual profile creation and role assignment happens via a database trigger (handle_new_user)
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: name,
+          role: role, 
+          company_id: companyId, 
+        },
+      },
+    });
+
+    if (error) {
+      toast.error("Erro de Cadastro", { description: error.message });
+      return { error: error.message };
+    }
+    toast.success("Cadastro realizado!", { description: "Verifique seu email para confirmar sua conta." });
+    return { error: null };
   };
 
   const signOut = async () => {
-    setState({
-      isAuthenticated: false,
-      user: null,
-      loading: false,
-    });
-    toast.info("Sessão encerrada (Placeholder).");
-    // Redirect to root since there is no login page yet
-    navigate('/', { replace: true }); 
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Erro ao sair", { description: error.message });
+    } else {
+      toast.info("Sessão encerrada.");
+    }
   };
 
   const updateProfile = async (updates: Partial<{ name: string }>) => {
-    toast.info("Profile update logic is currently disabled.");
-    return { error: "Profile update logic is currently disabled." };
+    // Placeholder for future implementation
+    return { error: "Not implemented" };
   };
 
   return (
