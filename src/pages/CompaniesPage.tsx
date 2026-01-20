@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Header } from '@/components/layout/Header';
 import { useCompanies } from '@/integrations/supabase/hooks/companies';
-import { Loader2, AlertTriangle, Mail, Plus, Calendar } from 'lucide-react';
+import { Loader2, AlertTriangle, Mail, Plus, Calendar, Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CompanyForm } from '@/components/forms/CompanyForm';
