@@ -35,6 +35,7 @@ const mainNavItems: NavItem[] = [
 ];
 
 const adminNavItems: NavItem[] = [
+  { icon: Building2, label: 'Empresas', path: '/companies' }, // Added Companies link
   { icon: Users, label: 'Consultores', path: '/consultants' },
   { icon: Building2, label: 'Clientes', path: '/clients' },
   { icon: Settings, label: 'Configurações', path: '/settings' },

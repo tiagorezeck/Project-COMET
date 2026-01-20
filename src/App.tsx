@@ -11,6 +11,7 @@ import GanttPage from "./pages/GanttPage";
 import RankingPage from "./pages/RankingPage";
 import ClientsPage from "./pages/ClientsPage";
 import ConsultantsPage from "./pages/ConsultantsPage";
+import CompaniesPage from "./pages/CompaniesPage"; // Import CompaniesPage
 import NotFound from "./pages/NotFound";
 import { Loader2 } from 'lucide-react';
 
@@ -39,6 +40,7 @@ const AppContent = () => {
       <Route path="/ranking" element={<RankingPage />} />
       <Route path="/consultants" element={<ConsultantsPage />} />
       <Route path="/clients" element={<ClientsPage />} />
+      <Route path="/companies" element={<CompaniesPage />} /> {/* New Route */}
       
       {/* Catch-all route */}
       <Route path="*" element={<NotFound />} />
