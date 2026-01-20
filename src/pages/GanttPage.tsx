@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Header } from '@/components/layout/Header';
 import { GanttChart } from '@/components/gantt/GanttChart';
@@ -7,7 +8,17 @@ import { Loader2, AlertTriangle } from 'lucide-react';
 export default function GanttPage() {
   const { data: projects, isLoading, error } = useProjects();
   
-  const project = projects?.[0]; // Use the first project for now
+  // State to manage which project is currently selected/viewed
+  const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(projects?.[0]?.id);
+
+  // Update selectedProjectId when projects load or change
+  useState(() => {
+    if (projects && projects.length > 0 && !selectedProjectId) {
+      setSelectedProjectId(projects[0].id);
+    }
+  }, [projects, selectedProjectId]);
+  
+  const project = projects?.find(p => p.id === selectedProjectId);
 
   if (isLoading) {
     return (
@@ -43,6 +54,9 @@ export default function GanttPage() {
           title="Gráfico de Gantt" 
           subtitle="Visualize a linha do tempo e dependências do projeto"
           showSearch={false}
+          showProjectSelector={true}
+          currentProjectId={selectedProjectId}
+          onProjectChange={setSelectedProjectId}
         />
         <div className="text-center py-12 text-muted-foreground">
           Nenhum projeto encontrado para exibir o Gantt.
@@ -60,6 +74,9 @@ export default function GanttPage() {
         title={`Gantt - ${project.name}`} 
         subtitle="Visualize a linha do tempo e dependências do projeto"
         showSearch={false}
+        showProjectSelector={true}
+        currentProjectId={selectedProjectId}
+        onProjectChange={setSelectedProjectId}
       />
       <GanttChart areas={project.areas} tasks={allTasks} />
     </MainLayout>
