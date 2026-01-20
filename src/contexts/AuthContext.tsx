@@ -30,6 +30,11 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Helper to check if a role is a valid AppRole
+const isValidAppRole = (role: string): role is AppRole => {
+  return ['admin', 'consultant', 'client'].includes(role);
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -79,12 +84,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const loading = initialLoading || (!!supabaseUser && isProfileLoading);
   
   // Construct final user object from DB profile
-  const user: AuthUser | null = dbProfile ? {
-    id: dbProfile.id,
-    name: dbProfile.fullName,
-    role: dbProfile.role,
-    email: dbProfile.email,
-  } : null;
+  let user: AuthUser | null = null;
+  
+  if (dbProfile && isValidAppRole(dbProfile.role)) {
+    user = {
+      id: dbProfile.id,
+      name: dbProfile.fullName,
+      role: dbProfile.role,
+      email: dbProfile.email,
+    };
+  }
   
   const isAuthenticated = !!user;
 

@@ -4,7 +4,7 @@ import { UserRole } from "@/types/project";
 
 interface UserProfile {
   id: string;
-  role: UserRole;
+  role: UserRole | 'unknown';
   fullName: string;
   email: string;
 }
@@ -16,7 +16,27 @@ const fetchUserProfile = async (userId: string): Promise<UserProfile> => {
     .eq('id', userId)
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error && error.code !== 'PGRST116') { // PGRST116 is "No rows found"
+    // Log other errors but don't crash the app
+    console.error("Error fetching user profile:", error);
+    // Fallback profile if a real error occurs
+    return {
+      id: userId,
+      role: 'unknown',
+      fullName: 'Erro de Perfil',
+      email: 'erro@perfil.com',
+    };
+  }
+  
+  if (!data) {
+    // If no rows found (PGRST116), return a minimal profile
+    return {
+      id: userId,
+      role: 'unknown',
+      fullName: 'Perfil Pendente',
+      email: 'email@pendente.com',
+    };
+  }
 
   return {
     id: data.id,
@@ -31,5 +51,7 @@ export const useUserRole = (userId: string | undefined) => {
     queryKey: ['userProfile', userId],
     queryFn: () => fetchUserProfile(userId!),
     enabled: !!userId, // Only run if userId is available
+    // Keep data fresh for 5 minutes
+    staleTime: 1000 * 60 * 5, 
   });
 };
