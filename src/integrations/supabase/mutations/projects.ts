@@ -13,6 +13,10 @@ interface NewProject {
   endDate: string;
 }
 
+interface UpdateProject extends Partial<NewProject> {
+  id: string;
+}
+
 const createProject = async (project: NewProject) => {
   const { data, error } = await supabase
     .from('projects')
@@ -42,6 +46,42 @@ export const useCreateProject = () => {
     },
     onError: (error) => {
       toast.error("Erro ao criar projeto", { description: error.message });
+    },
+  });
+};
+
+const updateProject = async (project: UpdateProject) => {
+  const updates: Record<string, any> = {
+    name: project.name,
+    description: project.description,
+    company_id: project.companyId,
+    start_date: project.startDate,
+    end_date: project.endDate,
+    updated_at: new Date().toISOString(),
+  };
+  
+  // Remove undefined values
+  Object.keys(updates).forEach(key => updates[key] === undefined && delete updates[key]);
+
+  const { error } = await supabase
+    .from('projects')
+    .update(updates)
+    .eq('id', project.id);
+
+  if (error) throw new Error(error.message);
+  return { success: true };
+};
+
+export const useUpdateProject = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateProject,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      toast.success("Projeto atualizado com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao atualizar projeto", { description: error.message });
     },
   });
 };

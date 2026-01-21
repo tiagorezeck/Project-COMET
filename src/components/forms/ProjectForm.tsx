@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,16 +10,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { CalendarIcon, Loader2, Building2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useCreateProject } from "@/integrations/supabase/mutations/projects";
+import { useCreateProject, useUpdateProject } from "@/integrations/supabase/mutations/projects";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCompanies } from "@/integrations/supabase/hooks/companies"; // Import useCompanies
+import { useCompanies } from "@/integrations/supabase/hooks/companies";
+import { Project } from "@/types/project";
 
 const projectSchema = z.object({
   name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres."),
   description: z.string().optional(),
-  companyId: z.string().uuid("Selecione uma empresa válida."), // Changed to companyId
+  companyId: z.string().uuid("Selecione uma empresa válida."),
   startDate: z.date({ required_error: "Data de início é obrigatória." }),
   endDate: z.date({ required_error: "Data final é obrigatória." }),
 }).refine(data => data.endDate >= data.startDate, {
@@ -32,22 +33,50 @@ type ProjectFormValues = z.infer<typeof projectSchema>;
 interface ProjectFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialProject?: Project | null; // New prop for editing
 }
 
-export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
-  const { data: companies, isLoading: isLoadingCompanies } = useCompanies(); // Fetch companies
+// Helper to generate default values
+const generateDefaultValues = (initialProject: Project | null | undefined) => {
+  if (initialProject) {
+    return {
+      name: initialProject.name,
+      description: initialProject.description,
+      companyId: initialProject.companyId,
+      startDate: parseISO(initialProject.startDate),
+      endDate: parseISO(initialProject.endDate),
+    };
+  }
+  
+  return {
+    name: "",
+    description: "",
+    companyId: "",
+    startDate: undefined,
+    endDate: undefined,
+  };
+};
+
+export function ProjectForm({ open, onOpenChange, initialProject }: ProjectFormProps) {
+  const isEditing = !!initialProject;
+  const { data: companies, isLoading: isLoadingCompanies } = useCompanies();
   const createProjectMutation = useCreateProject();
+  const updateProjectMutation = useUpdateProject();
+
+  const defaultValues = generateDefaultValues(initialProject);
 
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(projectSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-      companyId: "", // Changed to companyId
-      startDate: undefined,
-      endDate: undefined,
-    },
+    defaultValues: defaultValues,
   });
+  
+  // Effect to reset form values when the project being edited changes
+  useEffect(() => {
+    if (open) {
+      form.reset(generateDefaultValues(initialProject));
+    }
+  }, [open, initialProject, form.reset]);
+
 
   const onSubmit = async (values: ProjectFormValues) => {
     const formattedValues = {
@@ -56,23 +85,30 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
       endDate: format(values.endDate, 'yyyy-MM-dd'),
     };
     
-    await createProjectMutation.mutateAsync(formattedValues);
+    if (isEditing && initialProject) {
+      await updateProjectMutation.mutateAsync({
+        id: initialProject.id,
+        ...formattedValues,
+      });
+    } else {
+      await createProjectMutation.mutateAsync(formattedValues);
+    }
     
-    if (!createProjectMutation.isError) {
-      form.reset();
+    if (!createProjectMutation.isError && !updateProjectMutation.isError) {
       onOpenChange(false);
     }
   };
   
   const availableCompanies = companies || [];
+  const isPending = createProjectMutation.isPending || updateProjectMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px] glass-card">
         <DialogHeader>
-          <DialogTitle className="font-display">Criar Novo Projeto</DialogTitle>
+          <DialogTitle className="font-display">{isEditing ? "Editar Projeto" : "Criar Novo Projeto"}</DialogTitle>
           <DialogDescription>
-            Preencha os detalhes para iniciar um novo projeto.
+            {isEditing ? `Atualize os detalhes do projeto: ${initialProject?.name}` : "Preencha os detalhes para iniciar um novo projeto."}
           </DialogDescription>
         </DialogHeader>
         
@@ -112,7 +148,7 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Empresa Cliente</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="bg-card-elevated border-border">
                         <SelectValue placeholder="Selecione a empresa cliente" />
@@ -223,10 +259,10 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
             <Button 
               type="submit" 
               className="w-full gap-2"
-              disabled={createProjectMutation.isPending}
+              disabled={isPending}
             >
-              {createProjectMutation.isPending && <Loader2 size={18} className="animate-spin" />}
-              {createProjectMutation.isPending ? "Criando..." : "Criar Projeto"}
+              {isPending && <Loader2 size={18} className="animate-spin" />}
+              {isEditing ? (isPending ? "Atualizando..." : "Salvar Alterações") : (isPending ? "Criando..." : "Criar Projeto")}
             </Button>
           </form>
         </Form>

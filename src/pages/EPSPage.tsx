@@ -6,12 +6,14 @@ import { ProjectForm } from '@/components/forms/ProjectForm';
 import { AreaFormModal } from '@/components/forms/AreaFormModal'; // Updated import
 import { TaskForm } from '@/components/forms/TaskForm';
 import { useProjects } from '@/integrations/supabase/hooks/projects';
-import { Loader2, AlertTriangle } from 'lucide-react';
+import { Loader2, AlertTriangle, Edit } from 'lucide-react';
 import { Task, Area } from '@/types/project'; // Import Area type
+import { Button } from '@/components/ui/button';
 
 export default function EPSPage() {
   const { data: projects, isLoading, error } = useProjects();
   const [isProjectFormOpen, setIsProjectFormOpen] = useState(false);
+  const [projectToEdit, setProjectToEdit] = useState<Task | null>(null); // State for project editing
   
   // Area State
   const [isAreaFormOpen, setIsAreaFormOpen] = useState(false);
@@ -65,6 +67,20 @@ export default function EPSPage() {
     }
     setIsAreaFormOpen(open);
   };
+  
+  const handleEditProject = () => {
+    if (project) {
+      setProjectToEdit(project as any); // Cast Project to any to match the state type (Project is a subset of Task)
+      setIsProjectFormOpen(true);
+    }
+  };
+  
+  const handleProjectFormClose = (open: boolean) => {
+    if (!open) {
+      setProjectToEdit(null);
+    }
+    setIsProjectFormOpen(open);
+  };
 
   if (isLoading) {
     return (
@@ -107,7 +123,7 @@ export default function EPSPage() {
         <div className="text-center py-12 text-muted-foreground">
           Nenhum projeto encontrado. Clique em "Novo Projeto" para começar.
         </div>
-        <ProjectForm open={isProjectFormOpen} onOpenChange={setIsProjectFormOpen} />
+        <ProjectForm open={isProjectFormOpen} onOpenChange={handleProjectFormClose} />
       </MainLayout>
     );
   }
@@ -120,14 +136,21 @@ export default function EPSPage() {
         showProjectSelector={true}
         currentProjectId={selectedProjectId}
         onProjectChange={setSelectedProjectId}
-        onProjectAddClick={() => setIsProjectFormOpen(true)}
-        showAddButton
-        addButtonLabel="Nova Área"
-        onAddClick={() => {
-          setAreaToEdit(null); // Ensure creation mode
-          setIsAreaFormOpen(true);
+        onProjectAddClick={() => {
+          setProjectToEdit(null); // Ensure creation mode
+          setIsProjectFormOpen(true);
         }}
-      />
+      >
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="gap-2 ml-4"
+          onClick={handleEditProject}
+        >
+          <Edit size={16} />
+          Editar Projeto
+        </Button>
+      </Header>
       <EPSView 
         areas={project.areas} 
         projectId={project.id} 
@@ -135,7 +158,11 @@ export default function EPSPage() {
         onEditArea={handleEditArea} // Pass the new area edit handler
       />
       
-      <ProjectForm open={isProjectFormOpen} onOpenChange={setIsProjectFormOpen} />
+      <ProjectForm 
+        open={isProjectFormOpen} 
+        onOpenChange={handleProjectFormClose} 
+        initialProject={projectToEdit as any} // Pass the project to edit
+      />
       
       {/* Area Form (for creation or editing) */}
       <AreaFormModal 

@@ -9,6 +9,7 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { useProjects } from '@/integrations/supabase/hooks/projects';
+import { ReactNode } from 'react';
 
 interface HeaderProps {
   title: string;
@@ -21,6 +22,7 @@ interface HeaderProps {
   onProjectAddClick?: () => void; // New prop for project creation
   currentProjectId?: string;
   onProjectChange?: (projectId: string) => void;
+  children?: ReactNode; // New prop for extra buttons
 }
 
 export function Header({ 
@@ -33,7 +35,8 @@ export function Header({
   onAddClick,
   onProjectAddClick,
   currentProjectId,
-  onProjectChange
+  onProjectChange,
+  children // Destructure children
 }: HeaderProps) {
   const { data: projects } = useProjects();
   const activeProjects = projects || [];
@@ -51,6 +54,8 @@ export function Header({
         </div>
         
         <div className="flex items-center gap-3">
+          {children} {/* Render children here */}
+          
           {showProjectSelector && (
             <Select 
               value={currentProjectId} 
