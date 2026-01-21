@@ -54,6 +54,12 @@ interface NewArea {
   description: string;
 }
 
+interface UpdateArea {
+  id: string;
+  name: string;
+  description: string;
+}
+
 const createArea = async (area: NewArea) => {
   // Find the next order index for the area within the project
   const { data: existingAreas, error: fetchError } = await supabase
@@ -92,6 +98,34 @@ export const useCreateArea = () => {
     },
     onError: (error) => {
       toast.error("Erro ao criar área", { description: error.message });
+    },
+  });
+};
+
+const updateArea = async (area: UpdateArea) => {
+  const { error } = await supabase
+    .from('areas')
+    .update({
+      name: area.name,
+      description: area.description,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', area.id);
+
+  if (error) throw new Error(error.message);
+  return { success: true };
+};
+
+export const useUpdateArea = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateArea,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      toast.success("Área atualizada com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao atualizar área", { description: error.message });
     },
   });
 };

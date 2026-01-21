@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -59,6 +60,40 @@ interface TaskFormProps {
   areaName?: string;
 }
 
+// Helper to generate default values from initialTask or props
+const generateDefaultValues = (initialTask: Task | null | undefined, defaultAreaId: string | undefined) => {
+  if (initialTask) {
+    return {
+      title: initialTask.title,
+      description: initialTask.description,
+      leaderId: initialTask.leaderId,
+      criticality: initialTask.criticality,
+      startDate: parseISO(initialTask.startDate),
+      endDate: parseISO(initialTask.endDate),
+      areaId: initialTask.areaId,
+      what: initialTask.what || "",
+      why: initialTask.why || "",
+      where: initialTask.where || "",
+      when: initialTask.when || "",
+      who: initialTask.who || "",
+      how: initialTask.how || "",
+      howMuch: initialTask.howMuch || "",
+    };
+  }
+  
+  return {
+    title: "",
+    description: "",
+    leaderId: "",
+    criticality: 'normal' as Criticality,
+    startDate: undefined,
+    endDate: undefined,
+    areaId: defaultAreaId || "",
+    what: "", why: "", where: "", when: "", who: "", how: "", howMuch: "",
+  };
+};
+
+
 export function TaskForm({ open, onOpenChange, initialTask, areaId: defaultAreaId, areaName: defaultAreaName }: TaskFormProps) {
   const isEditing = !!initialTask;
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
@@ -66,37 +101,18 @@ export function TaskForm({ open, onOpenChange, initialTask, areaId: defaultAreaI
   const createTaskMutation = useCreateTask();
   const updateTaskMutation = useUpdateTask();
 
-  const defaultValues = initialTask ? {
-    title: initialTask.title,
-    description: initialTask.description,
-    leaderId: initialTask.leaderId,
-    criticality: initialTask.criticality,
-    startDate: parseISO(initialTask.startDate),
-    endDate: parseISO(initialTask.endDate),
-    areaId: initialTask.areaId,
-    what: initialTask.what,
-    why: initialTask.why,
-    where: initialTask.where,
-    when: initialTask.when,
-    who: initialTask.who,
-    how: initialTask.how,
-    howMuch: initialTask.howMuch,
-  } : {
-    title: "",
-    description: "",
-    leaderId: "",
-    criticality: 'normal',
-    startDate: undefined,
-    endDate: undefined,
-    areaId: defaultAreaId || "",
-    what: "", why: "", where: "", when: "", who: "", how: "", howMuch: "",
-  };
-
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
-    defaultValues: defaultValues,
-    values: defaultValues, // Ensure form resets correctly when initialTask changes
+    defaultValues: generateDefaultValues(initialTask, defaultAreaId),
   });
+  
+  // Effect to reset form values when the task being edited changes
+  useEffect(() => {
+    if (open) {
+      form.reset(generateDefaultValues(initialTask, defaultAreaId));
+    }
+  }, [open, initialTask, defaultAreaId, form.reset]);
+
 
   const onSubmit = async (values: TaskFormValues) => {
     const formattedValues = {
@@ -116,7 +132,7 @@ export function TaskForm({ open, onOpenChange, initialTask, areaId: defaultAreaI
     }
     
     if (!createTaskMutation.isError && !updateTaskMutation.isError) {
-      form.reset(defaultValues);
+      // We rely on the useEffect hook to reset the form when the modal closes (open changes to false)
       onOpenChange(false);
     }
   };

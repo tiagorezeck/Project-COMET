@@ -7,7 +7,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
-import { useCreateArea } from "@/integrations/supabase/mutations/projects";
+import { useCreateArea, useUpdateArea } from "@/integrations/supabase/mutations/projects";
+import { Area } from "@/types/project";
 
 const areaSchema = z.object({
   name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres."),
@@ -16,42 +17,61 @@ const areaSchema = z.object({
 
 type AreaFormValues = z.infer<typeof areaSchema>;
 
-interface AreaFormProps {
+interface AreaFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
+  initialArea?: Area | null;
 }
 
-export function AreaForm({ open, onOpenChange, projectId }: AreaFormProps) {
+export function AreaFormModal({ open, onOpenChange, projectId, initialArea }: AreaFormModalProps) {
+  const isEditing = !!initialArea;
   const createAreaMutation = useCreateArea();
+  const updateAreaMutation = useUpdateArea();
+
+  const defaultValues = initialArea ? {
+    name: initialArea.name,
+    description: initialArea.description,
+  } : {
+    name: "",
+    description: "",
+  };
 
   const form = useForm<AreaFormValues>({
     resolver: zodResolver(areaSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-    },
+    defaultValues: defaultValues,
+    values: defaultValues, // Ensure form resets correctly when initialArea changes
   });
 
   const onSubmit = async (values: AreaFormValues) => {
-    await createAreaMutation.mutateAsync({
-      ...values,
-      projectId: projectId,
-    });
+    if (isEditing && initialArea) {
+      await updateAreaMutation.mutateAsync({
+        id: initialArea.id,
+        name: values.name,
+        description: values.description || '',
+      });
+    } else {
+      await createAreaMutation.mutateAsync({
+        ...values,
+        projectId: projectId,
+      });
+    }
     
-    if (!createAreaMutation.isError) {
-      form.reset();
+    if (!createAreaMutation.isError && !updateAreaMutation.isError) {
+      form.reset(defaultValues);
       onOpenChange(false);
     }
   };
+  
+  const isPending = createAreaMutation.isPending || updateAreaMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px] glass-card">
         <DialogHeader>
-          <DialogTitle className="font-display">Criar Nova Área</DialogTitle>
+          <DialogTitle className="font-display">{isEditing ? "Editar Área" : "Criar Nova Área"}</DialogTitle>
           <DialogDescription>
-            Defina uma nova área de trabalho dentro do projeto.
+            {isEditing ? `Atualize os detalhes da área: ${initialArea?.name}` : "Defina uma nova área de trabalho dentro do projeto."}
           </DialogDescription>
         </DialogHeader>
         
@@ -88,10 +108,10 @@ export function AreaForm({ open, onOpenChange, projectId }: AreaFormProps) {
             <Button 
               type="submit" 
               className="w-full gap-2"
-              disabled={createAreaMutation.isPending}
+              disabled={isPending}
             >
-              {createAreaMutation.isPending && <Loader2 size={18} className="animate-spin" />}
-              {createAreaMutation.isPending ? "Criando..." : "Criar Área"}
+              {isPending && <Loader2 size={18} className="animate-spin" />}
+              {isEditing ? (isPending ? "Atualizando..." : "Salvar Alterações") : (isPending ? "Criando..." : "Criar Área")}
             </Button>
           </form>
         </Form>

@@ -12,14 +12,14 @@ import {
   Calendar,
   MoreHorizontal,
   Loader2,
-  Trash2
+  Trash2,
+  Edit
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useUpdateSubtaskCompletion, useDeleteSubtask } from '@/integrations/supabase/mutations/subtasks';
 import { SubtaskFormInline } from '../forms/SubtaskFormInline';
-import { TaskForm } from '../forms/TaskForm';
-import { TaskActionsDropdown } from './TaskActionsDropdown'; // Import the new component
+import { TaskActionsDropdown } from './TaskActionsDropdown';
 import { toast } from 'sonner';
 
 const criticalityConfig: Record<Criticality, { label: string; class: string }> = {
@@ -45,9 +45,10 @@ interface AreaRowProps {
   profilesMap: Map<string, Profile>;
   onAddTask: (areaId: string, areaName: string) => void;
   onEditTask: (task: Task) => void;
+  onEditArea: (area: Area) => void; // New prop
 }
 
-function AreaRow({ area, index, profilesMap, onAddTask, onEditTask }: AreaRowProps) {
+function AreaRow({ area, index, profilesMap, onAddTask, onEditTask, onEditArea }: AreaRowProps) {
   const [expanded, setExpanded] = useState(true);
   const [taskExpanded, setTaskExpanded] = useState<Record<string, boolean>>({});
 
@@ -79,6 +80,18 @@ function AreaRow({ area, index, profilesMap, onAddTask, onEditTask }: AreaRowPro
           {area.tasks.length} tarefas
         </Badge>
         <div className="ml-auto flex items-center gap-2">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditArea(area);
+            }}
+          >
+            <Edit size={14} className="mr-1" />
+            Editar
+          </Button>
           <Button 
             variant="ghost" 
             size="sm" 
@@ -291,10 +304,11 @@ function SubtaskItemRow({ subtask, handleToggle }: SubtaskItemRowProps) {
 interface EPSViewProps {
   areas: Area[];
   projectId: string;
-  onEditTask: (task: Task) => void; // Pass up the edit action
+  onEditTask: (task: Task) => void;
+  onEditArea: (area: Area) => void; // New prop
 }
 
-export function EPSView({ areas, projectId, onEditTask }: EPSViewProps) {
+export function EPSView({ areas, projectId, onEditTask, onEditArea }: EPSViewProps) {
   const { data: profiles, isLoading: isLoadingProfiles } = useProfiles();
   const profilesMap = new Map(profiles?.map(p => [p.id, p]));
   
@@ -320,6 +334,7 @@ export function EPSView({ areas, projectId, onEditTask }: EPSViewProps) {
           profilesMap={profilesMap} 
           onAddTask={handleAddTask}
           onEditTask={onEditTask}
+          onEditArea={onEditArea} // Pass the handler down
         />
       ))}
       
