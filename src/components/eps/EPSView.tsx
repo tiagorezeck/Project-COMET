@@ -144,7 +144,6 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap, onEdit }: TaskR
   const leader = profilesMap.get(task.leaderId);
   const criticality = criticalityConfig[task.criticality] || criticalityConfig.normal;
   const status = statusConfig[task.status] || statusConfig.pending;
-  const completedSubtasks = task.subtasks.filter(s => s.completed).length;
   const updateSubtask = useUpdateSubtaskCompletion();
   const updateTaskStatus = useUpdateTaskStatus(); // Use task status mutation
   const [isAddingSubtask, setIsAddingSubtask] = useState(false);
@@ -154,11 +153,13 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap, onEdit }: TaskR
   };
   
   const handleTaskCompletionToggle = (checked: boolean) => {
+    // Determine new status and kanban column
     const newStatus: TaskStatus = checked ? 'completed' : 'executing';
+    const newKanbanColumn = checked ? 'done' : 'in-progress';
     
     updateTaskStatus.mutate({
       taskId: task.id,
-      kanbanColumn: checked ? 'done' : 'in-progress', // Move to 'done' or 'in-progress'
+      kanbanColumn: newKanbanColumn,
       status: newStatus,
       orderIndex: task.order, // Keep current order index
     });

@@ -27,7 +27,6 @@ export const useUpdateSubtaskCompletion = () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       
       // Note: We skip the toast here as it can be noisy when checking many subtasks.
-      // toast.success(`Subtarefa atualizada com sucesso!`);
     },
     onError: (error) => {
       toast.error("Erro ao atualizar subtarefa", { description: error.message });
