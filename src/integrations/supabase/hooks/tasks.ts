@@ -27,5 +27,7 @@ export const useAllTasks = () => {
   return useQuery<Task[]>({
     queryKey: ['tasks'],
     queryFn: fetchAllTasks,
+    // Ensure immediate refetch upon invalidation
+    staleTime: 0, 
   });
 };

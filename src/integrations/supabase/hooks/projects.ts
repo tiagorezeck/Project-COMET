@@ -46,6 +46,8 @@ export const useProjects = () => {
   return useQuery<Project[]>({
     queryKey: ['projects'],
     queryFn: fetchProjects,
+    // Ensure immediate refetch upon invalidation
+    staleTime: 0, 
   });
 };
 
@@ -90,5 +92,6 @@ export const useProject = (projectId: string) => {
       return project;
     },
     enabled: !!projectId,
+    staleTime: 0, // Ensure immediate refetch upon invalidation
   });
 };
