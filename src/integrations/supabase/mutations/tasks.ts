@@ -107,13 +107,13 @@ const updateTask = async (task: UpdateTask) => {
   // Remove undefined values
   Object.keys(updates).forEach(key => updates[key] === undefined && delete updates[key]);
 
-  const { error } = await supabase // MODIFIED: Removed .select().single()
+  const { error } = await supabase
     .from('tasks')
     .update(updates)
     .eq('id', task.id);
 
   if (error) throw new Error(error.message);
-  return { success: true }; // Return a simple success object
+  return { success: true };
 };
 
 export const useUpdateTask = () => {
@@ -121,6 +121,7 @@ export const useUpdateTask = () => {
   return useMutation({
     mutationFn: updateTask,
     onSuccess: () => {
+      // Force refetch of all relevant data
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       toast.success("Tarefa atualizada com sucesso!");
@@ -141,7 +142,7 @@ interface UpdateTaskStatus {
 }
 
 const updateTaskStatus = async (updates: UpdateTaskStatus) => {
-  const { error } = await supabase // MODIFIED: Removed .select().single()
+  const { error } = await supabase
     .from('tasks')
     .update({
       kanban_column: updates.kanbanColumn,
@@ -152,7 +153,7 @@ const updateTaskStatus = async (updates: UpdateTaskStatus) => {
     .eq('id', updates.taskId);
 
   if (error) throw new Error(error.message);
-  return { success: true }; // Return a simple success object
+  return { success: true };
 };
 
 export const useUpdateTaskStatus = () => {

@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useUpdateSubtaskCompletion, useDeleteSubtask } from '@/integrations/supabase/mutations/subtasks';
+import { useUpdateTaskStatus } from '@/integrations/supabase/mutations/tasks'; // Import task status mutation
 import { SubtaskFormInline } from '../forms/SubtaskFormInline';
 import { TaskActionsDropdown } from './TaskActionsDropdown';
 import { toast } from 'sonner';
@@ -145,10 +146,22 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap, onEdit }: TaskR
   const status = statusConfig[task.status] || statusConfig.pending;
   const completedSubtasks = task.subtasks.filter(s => s.completed).length;
   const updateSubtask = useUpdateSubtaskCompletion();
+  const updateTaskStatus = useUpdateTaskStatus(); // Use task status mutation
   const [isAddingSubtask, setIsAddingSubtask] = useState(false);
 
   const handleSubtaskToggle = (subtask: Subtask, checked: boolean) => {
     updateSubtask.mutate({ id: subtask.id, completed: !!checked });
+  };
+  
+  const handleTaskCompletionToggle = (checked: boolean) => {
+    const newStatus: TaskStatus = checked ? 'completed' : 'executing';
+    
+    updateTaskStatus.mutate({
+      taskId: task.id,
+      kanbanColumn: checked ? 'done' : 'in-progress', // Move to 'done' or 'in-progress'
+      status: newStatus,
+      orderIndex: task.order, // Keep current order index
+    });
   };
 
   return (
@@ -177,7 +190,9 @@ function TaskRow({ task, expanded, onToggle, index, profilesMap, onEdit }: TaskR
         
         <Checkbox 
           checked={task.status === 'completed'}
+          onCheckedChange={handleTaskCompletionToggle}
           className="border-primary data-[state=checked]:bg-primary"
+          disabled={updateTaskStatus.isPending}
         />
         
         <span className={cn(

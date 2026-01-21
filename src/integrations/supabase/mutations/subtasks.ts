@@ -8,7 +8,7 @@ interface UpdateSubtask {
 }
 
 const updateSubtaskCompletion = async (subtask: UpdateSubtask) => {
-  const { error } = await supabase // MODIFIED: Removed .select().single()
+  const { error } = await supabase
     .from('subtasks')
     .update({ completed: subtask.completed, updated_at: new Date().toISOString() })
     .eq('id', subtask.id);
@@ -26,7 +26,8 @@ export const useUpdateSubtaskCompletion = () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       
-      toast.success(`Subtarefa atualizada com sucesso!`);
+      // Note: We skip the toast here as it can be noisy when checking many subtasks.
+      // toast.success(`Subtarefa atualizada com sucesso!`);
     },
     onError: (error) => {
       toast.error("Erro ao atualizar subtarefa", { description: error.message });
